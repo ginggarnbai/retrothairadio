@@ -270,7 +270,9 @@
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         <button id="exportBtn" type="button" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">สำรองรายการ</button>
         <button id="importBtn" type="button" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">นำเข้า</button>
-        <button id="resetDefaultBtn" type="button" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">รีเซ็ตเป็นค่าแนะนำ</button>
+        <button id="saveDefaultBtn" type="button" title="จำรายการปัจจุบันไว้ ให้ปุ่มรีเซ็ตกลับมาที่รายการนี้" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">ตั้งเป็นค่าเริ่มต้นของฉัน</button>
+        <button id="resetDefaultBtn" type="button" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">รีเซ็ต</button>
+        <button id="undoResetBtn" type="button" class="hidden retro-btn-primary px-3 py-1.5 rounded-lg font-semibold cursor-pointer">กู้คืนก่อนรีเซ็ต</button>
         <input id="importFile" type="file" accept=".json,application/json" class="hidden" />
       </div>
     </div>
@@ -423,6 +425,8 @@
     const STORAGE_KEY  = 'retro90s_stations_v4';
     const OLD_KEY      = 'retro90s_inline_autoplay_stations_v3';
     const SETTINGS_KEY = 'retro90s_settings_v4';
+    const USER_DEFAULT_KEY = 'retro90s_userdefault_v4';   // รายการที่ผู้ใช้กด "ตั้งเป็นค่าเริ่มต้นของฉัน"
+    const BACKUP_KEY = 'retro90s_prereset_v4';           // สำรองรายการก่อนกดรีเซ็ต
     const SEARCH_TAGS  = ['news', '80s', '90s', 'oldies', 'pop', 'rock', 'lukthung'];
     const MIGRATION_VERSION = 3;
     // คลื่นแนะนำเดิมที่ผู้ใช้ทดสอบแล้วเล่นไม่ได้ จะถูกเอาออกให้อัตโนมัติ 1 ครั้ง
@@ -1307,12 +1311,37 @@
         showToast('ไฟล์นำเข้าไม่ถูกต้อง');
       }
     });
+    function refreshUndoBtn() {
+      const b = lsGet(BACKUP_KEY);
+      $('undoResetBtn').classList.toggle('hidden', !(Array.isArray(b) && b.length));
+    }
+    $('saveDefaultBtn').addEventListener('click', () => {
+      lsSet(USER_DEFAULT_KEY, stations);
+      showToast('บันทึก ' + stations.length + ' คลื่นเป็นค่าเริ่มต้นของคุณแล้ว ปุ่มรีเซ็ตจะกลับมาที่รายการนี้');
+    });
     $('resetDefaultBtn').addEventListener('click', () => {
-      if (!confirm('รีเซ็ตรายการเป็นค่าแนะนำ? คลื่นที่เพิ่มเองและคลื่นโปรดจะหายไป (กด "สำรองรายการ" ไว้ก่อนได้)')) return;
+      const mine = lsGet(USER_DEFAULT_KEY);
+      const hasMine = Array.isArray(mine) && mine.length > 0;
+      const msg = hasMine
+        ? 'รีเซ็ตรายการกลับเป็นค่าเริ่มต้นที่คุณบันทึกไว้ (' + mine.length + ' คลื่น)?\nรายการปัจจุบันจะถูกสำรองไว้ กด "กู้คืนก่อนรีเซ็ต" เพื่อย้อนได้'
+        : 'รีเซ็ตเป็นค่าแนะนำของแอป แล้วค้นหาเติมคลื่นให้ใหม่?\nรายการปัจจุบันจะถูกสำรองไว้ กด "กู้คืนก่อนรีเซ็ต" เพื่อย้อนได้';
+      if (!confirm(msg)) return;
+      lsSet(BACKUP_KEY, stations);
       stopPlayback('พร้อมใช้งาน'); resetCurrentUI();
-      stations = clone(DEFAULT_STATIONS).map(normalizeStation);
+      stations = (hasMine ? mine : clone(DEFAULT_STATIONS)).map(normalizeStation).filter(Boolean);
+      saveStations(); renderStations(); refreshUndoBtn();
+      if (hasMine) showToast('คืนค่าเริ่มต้นของคุณแล้ว');
+      else { showToast('คืนค่าแนะนำแล้ว กำลังค้นหาเติมคลื่นให้...'); autofillStations(false, ['main', 'news', 'intl']); }
+    });
+    $('undoResetBtn').addEventListener('click', () => {
+      const b = lsGet(BACKUP_KEY);
+      if (!Array.isArray(b) || !b.length) { refreshUndoBtn(); return; }
+      stopPlayback('พร้อมใช้งาน'); resetCurrentUI();
+      stations = b.map(normalizeStation).filter(Boolean);
       saveStations(); renderStations();
-      showToast('คืนค่ารายการคลื่นแนะนำแล้ว');
+      try { localStorage.removeItem(BACKUP_KEY); } catch (e) {}
+      refreshUndoBtn();
+      showToast('กู้คืนรายการก่อนรีเซ็ตแล้ว (' + stations.length + ' คลื่น)');
     });
 
     /* ---------- keyboard ---------- */
@@ -1353,6 +1382,7 @@
     if (last) { selectStationUI(last); setStatus('idle', 'พร้อมเล่น กดปุ่มเล่นได้เลย'); }
     else setStatus('idle', 'พร้อมใช้งาน');
     renderStations();
+    refreshUndoBtn();
     const needGroups = [];
     if (!settings.autofilled) needGroups.push('main');
     if (!settings.autofilled2) needGroups.push('news', 'intl');
