@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f1712" />
+  <title>90s Retro Radio - เครื่องเล่นวิทยุออนไลน์ส่วนตัว</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Kanit', sans-serif;
+      background-color: #1f1712;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(217, 119, 6, 0.08) 0%, transparent 45%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 8px);
+      color: #292524;
+      min-height: 100vh;
+    }
+    .font-digital { font-family: 'Share Tech Mono', monospace; }
+
+    .radio-chassis {
+      background: linear-gradient(145deg, #f9f3e8, #ebe0cd);
+      border: 4px solid #574132;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 2px 4px rgba(255,255,255,0.8), inset 0 -4px 8px rgba(87,65,50,0.25);
+    }
+    .vfd-screen {
+      background: linear-gradient(180deg, #171412 0%, #241e1a 100%);
+      border: 3px solid #44362c;
+      box-shadow: inset 0 4px 12px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.5);
+    }
+    .amber-text-glow { color: #fbbf24; text-shadow: 0 0 8px rgba(251,191,36,0.6), 0 0 16px rgba(245,158,11,0.3); }
+    .speaker-grille {
+      background-color: #29211c;
+      background-image: radial-gradient(#120e0c 2px, transparent 2px);
+      background-size: 6px 6px;
+      border: 2px solid #4a392f;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.8);
+    }
+
+    .eq-bar { width: 5px; height: 6px; background: linear-gradient(to top, #d97706, #fbbf24, #fef08a); border-radius: 2px; }
+    .playing .eq-bar:nth-child(1) { animation: eqBounce 0.6s infinite ease-in-out alternate; }
+    .playing .eq-bar:nth-child(2) { animation: eqBounce 0.45s infinite ease-in-out alternate 0.1s; }
+    .playing .eq-bar:nth-child(3) { animation: eqBounce 0.7s infinite ease-in-out alternate 0.2s; }
+    .playing .eq-bar:nth-child(4) { animation: eqBounce 0.5s infinite ease-in-out alternate 0.05s; }
+    .playing .eq-bar:nth-child(5) { animation: eqBounce 0.65s infinite ease-in-out alternate 0.15s; }
+    .playing .eq-bar:nth-child(6) { animation: eqBounce 0.4s infinite ease-in-out alternate 0.25s; }
+    .playing .eq-bar:nth-child(7) { animation: eqBounce 0.55s infinite ease-in-out alternate 0.12s; }
+    @keyframes eqBounce { 0% { height: 5px; } 100% { height: 28px; } }
+
+    .retro-btn {
+      background: linear-gradient(180deg, #faf6ef 0%, #e4d8c3 100%);
+      border: 2px solid #6e5544;
+      box-shadow: 0 3px 0 #574132, 0 4px 6px rgba(0,0,0,0.2);
+      transition: all 0.1s ease;
+    }
+    .retro-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #574132, 0 2px 3px rgba(0,0,0,0.2); }
+    .retro-btn-primary {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      border: 2px solid #78350f; color: #fff;
+      box-shadow: 0 3px 0 #78350f, 0 4px 8px rgba(0,0,0,0.25);
+      transition: all 0.1s ease;
+    }
+    .retro-btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 #78350f; }
+    .vfd-btn {
+      background: #292018; border: 1px solid #5b4638; color: #fbbf24;
+      transition: background 0.15s ease;
+    }
+    .vfd-btn:hover { background: #3a2c20; }
+
+    input[type="range"] { -webkit-appearance: none; appearance: none; background: #44362c; height: 8px; border-radius: 999px; border: 1px solid #29211c; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%;
+      background: linear-gradient(145deg, #fbbf24, #d97706); border: 2px solid #451a03; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px; height: 18px; border-radius: 50%; background: #f59e0b; border: 2px solid #451a03; cursor: pointer;
+    }
+
+    .station-card { background: #fffdf9; border: 2px solid #d6c7b2; transition: all 0.2s ease; }
+    .station-card:hover { border-color: #d97706; transform: translateY(-2px); box-shadow: 0 6px 14px rgba(87,65,50,0.12); }
+    .station-card.active-station { background: #fffbeb; border-color: #d97706; box-shadow: 0 0 0 2px rgba(245,158,11,0.35); }
+
+    /* ---------- ปรับสำหรับมือถือ ---------- */
+    html { -webkit-text-size-adjust: 100%; }
+    button, select, input, textarea, [data-card-id] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    body { min-height: 100vh; min-height: 100dvh; }
+    /* ช่องพิมพ์ต้อง >= 16px ไม่งั้น Safari บน iPhone จะซูมหน้าเองตอนแตะ */
+    @media (max-width: 767px) {
+      input:not([type="range"]), select, textarea { font-size: 16px !important; }
+      body {
+        padding-left: max(0.75rem, env(safe-area-inset-left)) !important;
+        padding-right: max(0.75rem, env(safe-area-inset-right)) !important;
+        padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important;
+      }
+      #toastBox { left: 12px; right: 12px; max-width: none; bottom: calc(92px + env(safe-area-inset-bottom)); }
+    }
+    /* จอสัมผัส: ปุ่มกดต้องใหญ่พอให้นิ้วแตะได้ */
+    @media (pointer: coarse) {
+      button { min-height: 40px; }
+      .card-act { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+      input[type="range"] { height: 10px; }
+      input[type="range"]::-webkit-slider-thumb { width: 28px; height: 28px; }
+      input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; }
+    }
+    #miniBar { padding-bottom: env(safe-area-inset-bottom); }
+    .chip { border: 1px solid #d6c7b2; background: #fffdf9; transition: all 0.15s ease; }
+    .chip:hover { border-color: #d97706; }
+    .chip.on { background: #d97706; color: #fff; border-color: #78350f; }
+  </style>
+</head>
+<body class="p-3 sm:p-6 md:p-8 flex flex-col items-center justify-start">
+
+  <div class="w-full max-w-4xl radio-chassis rounded-3xl p-4 sm:p-6 md:p-8">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-5 border-b-2 border-[#d6c7b2]">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-amber-600 border-2 border-amber-900 flex items-center justify-center text-white shadow-md">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-bold text-stone-800 tracking-tight">90s THAI RETRO RADIO</h1>
+            <span class="px-2 py-0.5 text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300 rounded-full">FM / ONLINE</span>
+          </div>
+          <p class="text-xs sm:text-sm text-stone-600">เครื่องเล่นวิทยุส่วนตัว รวมคลื่นเพลงฮิตยุค 90s – ต้น 2000s</p>
+        </div>
+      </div>
+      <div class="hidden md:flex items-center gap-3">
+        <div class="speaker-grille w-32 h-11 rounded-xl"></div>
+        <div class="text-right">
+          <div class="text-[11px] font-bold tracking-widest text-stone-500 uppercase">STEREO TUNER</div>
+          <div class="font-digital text-sm text-amber-800 font-bold">88.0 - 108.0 MHz</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VFD display -->
+    <div class="mt-5 vfd-screen rounded-2xl p-4 sm:p-6 text-amber-100 relative overflow-hidden">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-stone-800 text-amber-300 border border-stone-700">
+              <span id="statusDot" class="w-2 h-2 rounded-full bg-stone-500"></span>
+              <span id="statusText">พร้อมใช้งาน</span>
+            </span>
+            <span id="currentDialBadge" class="font-digital text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">--.- MHz</span>
+          </div>
+
+          <h2 id="currentStationName" class="text-xl sm:text-2xl font-bold amber-text-glow truncate">ยังไม่ได้เลือกสถานีวิทยุ</h2>
+          <p id="currentStationDesc" class="text-xs sm:text-sm text-stone-300 mt-1 truncate">เลือกคลื่นด้านล่างเพื่อเริ่มฟังเพลง</p>
+
+          <!-- แถบแจ้งเตือนเมื่อสตรีมเล่นไม่ได้ -->
+          <div id="fallbackBanner" class="hidden mt-3 p-2.5 rounded-xl bg-red-950/80 border border-red-700/70">
+            <div id="fallbackMsg" class="text-xs text-red-200 leading-relaxed"></div>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <button id="fallbackRetryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-stone-700 hover:bg-stone-600 text-stone-100 text-xs font-medium cursor-pointer">ลองใหม่</button>
+              <button id="fallbackWebBtn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-semibold text-xs cursor-pointer">เปิดเว็บสถานี</button>
+              <button id="fallbackSearchBtn" type="button" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white text-xs font-medium cursor-pointer">ค้นหาคลื่นอื่น</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-stretch md:items-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-stone-800">
+          <div class="flex items-center gap-3 self-start md:self-end bg-stone-900/90 px-3 py-2 rounded-xl border border-stone-800">
+            <span class="font-digital text-[11px] text-amber-500/80 tracking-wider">LEVEL</span>
+            <div id="equalizer" class="flex items-end gap-1 h-7">
+              <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 self-start md:self-end">
+            <button id="prevBtn" type="button" title="คลื่นก่อนหน้า (←)" class="vfd-btn p-2.5 rounded-xl cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="3" height="16"/></svg>
+            </button>
+            <button id="playPauseBtn" type="button" title="เล่น/หยุด (Space)" class="retro-btn-primary px-4 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2 cursor-pointer">
+              <span id="playIcon"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>
+              <span id="pauseIcon" class="hidden"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>
+              <span id="playPauseLabel">เล่นวิทยุ</span>
+            </button>
+            <button id="nextBtn" type="button" title="คลื่นถัดไป (→)" class="vfd-btn p-2.5 rounded-xl cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16" y="4" width="3" height="16"/></svg>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 self-start md:self-end">
+            <div class="flex items-center gap-2 bg-stone-900/90 px-3 py-2 rounded-xl border border-stone-800">
+              <button id="muteBtn" type="button" title="ปิด/เปิดเสียง (M)" class="text-amber-400 hover:text-amber-300 cursor-pointer">
+                <svg id="volHighIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <svg id="volMuteIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+              </button>
+              <input id="volumeSlider" type="range" min="0" max="1" step="0.02" value="0.8" class="w-20 sm:w-24" aria-label="ปรับระดับเสียง" />
+              <span id="volumePercent" class="font-digital text-xs text-amber-300 w-8 text-right">80%</span>
+            </div>
+
+            <div class="flex items-center gap-2 bg-stone-900/90 px-3 py-2 rounded-xl border border-stone-800" title="ตั้งเวลาปิดวิทยุอัตโนมัติ">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+              <select id="sleepSelect" class="bg-stone-900 text-amber-300 text-xs rounded-md border border-stone-700 px-1.5 py-1 cursor-pointer">
+                <option value="0">ตั้งเวลาปิด: ไม่ใช้</option>
+                <option value="15">15 นาที</option>
+                <option value="30">30 นาที</option>
+                <option value="60">1 ชั่วโมง</option>
+                <option value="90">1.5 ชั่วโมง</option>
+                <option value="120">2 ชั่วโมง</option>
+              </select>
+              <span id="sleepLeft" class="hidden font-digital text-xs text-amber-300"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tuning dial -->
+      <div class="mt-4 pt-3 border-t border-stone-800/90">
+        <div class="flex justify-between font-digital text-[10px] text-stone-500 px-1 mb-1">
+          <span>88</span><span>90</span><span>92</span><span>94</span><span>96</span><span>98</span><span>100</span><span>102</span><span>104</span><span>106</span><span>108 MHz</span>
+        </div>
+        <div class="relative h-2.5 bg-stone-900 rounded-full border border-stone-700 overflow-hidden">
+          <div class="absolute inset-0 opacity-30" style="background-image: repeating-linear-gradient(90deg, #fbbf24 0px, #fbbf24 1px, transparent 1px, transparent 10px);"></div>
+          <div id="dialNeedle" class="absolute top-0 bottom-0 w-1.5 bg-red-500 shadow-[0_0_8px_#ef4444] transition-all duration-500 rounded-full" style="left: 12%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- List header -->
+    <div class="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h3 class="text-lg font-bold text-stone-800 flex items-center gap-2">
+          <span>คลื่นวิทยุของฉัน</span>
+          <span id="stationCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-stone-200 text-stone-700">0 คลื่น</span>
+        </h3>
+        <p class="text-xs text-stone-600">กดที่การ์ดเพื่อฟัง ดาว = คลื่นโปรด (ขึ้นก่อน) · ถ้าคลื่นไหนเงียบ ใช้ปุ่ม <strong>ค้นหาคลื่น</strong> เพื่อหาลิงก์ที่ยังใช้ได้</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="openSearchBtn" type="button" class="retro-btn-primary px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>ค้นหาคลื่น</span>
+        </button>
+        <button id="autofillBtn" type="button" title="ค้นหาคลื่นไทยแนวคล้ายกันที่ยังออกอากาศอยู่แล้วเพิ่มให้อัตโนมัติ" class="retro-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-700 cursor-pointer">เติมคลื่นแนะนำ</button>
+        <button id="openAddModalBtn" type="button" class="retro-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-700 cursor-pointer">+ เพิ่มเอง</button>
+      </div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <div id="tabBar" class="flex flex-wrap gap-1.5"></div>
+      <label class="flex items-center gap-1.5 text-xs font-semibold text-stone-600">เรียงตาม
+        <select id="sortSelect" class="px-2 py-1.5 rounded-lg bg-white border border-stone-300 text-xs focus:outline-none focus:border-amber-600 cursor-pointer">
+          <option value="manual">ลำดับเดิม (โปรดขึ้นก่อน)</option>
+          <option value="name">ชื่อ ก–ฮ / A–Z</option>
+          <option value="freq">เลขคลื่น (ต่ำ → สูง)</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="stationGrid" class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+    <!-- Footer tools -->
+    <div class="mt-6 p-3.5 rounded-2xl bg-[#efe5d4] border border-[#d6c7b2] text-xs text-stone-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="leading-relaxed">
+        <strong>คีย์ลัด:</strong> <kbd class="px-1 bg-white/70 rounded">Space</kbd> เล่น/หยุด · <kbd class="px-1 bg-white/70 rounded">←</kbd> <kbd class="px-1 bg-white/70 rounded">→</kbd> เปลี่ยนคลื่น · <kbd class="px-1 bg-white/70 rounded">↑</kbd> <kbd class="px-1 bg-white/70 rounded">↓</kbd> ระดับเสียง · <kbd class="px-1 bg-white/70 rounded">M</kbd> ปิดเสียง
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="exportBtn" type="button" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">สำรองรายการ</button>
+        <button id="importBtn" type="button" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">นำเข้า</button>
+        <button id="resetDefaultBtn" type="button" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">รีเซ็ตเป็นค่าแนะนำ</button>
+        <input id="importFile" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ไม่ใส่ crossorigin: เล่นสตรีมข้ามโดเมนได้โดยไม่ต้องพึ่ง CORS header -->
+  <audio id="radioAudio" preload="none"></audio>
+
+  <!-- Modal: เพิ่ม/แก้ไขคลื่น -->
+  <div id="stationModal" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#faf5ec] border-[3px] border-[#574132] rounded-2xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-[#d6c7b2]">
+        <h4 id="modalTitle" class="text-lg font-bold text-stone-800">เพิ่มคลื่นวิทยุส่วนตัว</h4>
+        <button id="closeModalBtn" type="button" class="text-stone-500 hover:text-stone-800 p-1 cursor-pointer" aria-label="ปิด">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="stationForm" class="mt-4 space-y-3.5">
+        <input type="hidden" id="editStationId" />
+        <div>
+          <label for="inputName" class="block text-xs font-semibold text-stone-700 mb-1">ชื่อสถานีวิทยุ *</label>
+          <input id="inputName" type="text" required placeholder="เช่น คลื่นโปรดของฉัน" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:border-amber-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputCategory" class="block text-xs font-semibold text-stone-700 mb-1">แนวเพลง</label>
+            <input id="inputCategory" type="text" placeholder="เช่น สตริง 90s" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:border-amber-600" />
+          </div>
+          <div>
+            <label for="inputDial" class="block text-xs font-semibold text-stone-700 mb-1">ความถี่ / ป้าย</label>
+            <input id="inputDial" type="text" placeholder="เช่น 88.0 FM" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:border-amber-600" />
+          </div>
+        </div>
+        <div>
+          <label for="inputCat" class="block text-xs font-semibold text-stone-700 mb-1">หมวดหมู่ (แท็บ)</label>
+          <select id="inputCat" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:border-amber-600">
+            <option value="main">ช่องเดิม</option>
+            <option value="news">ข่าว (เสียงไทย)</option>
+            <option value="intl">เพลงสากล 80–90s</option>
+          </select>
+        </div>
+        <div>
+          <label for="inputStreams" class="block text-xs font-semibold text-stone-700 mb-1">ลิงก์สตรีมเสียง (บรรทัดละ 1 ลิงก์)</label>
+          <textarea id="inputStreams" rows="3" placeholder="https://example.com/stream.mp3&#10;https://backup.example.com/stream.aac" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-xs font-mono focus:outline-none focus:border-amber-600"></textarea>
+          <p class="text-[11px] text-stone-500 mt-1">ใส่หลายลิงก์ได้ ถ้าลิงก์แรกใช้ไม่ได้ระบบจะลองลิงก์ถัดไปให้เอง รองรับ .mp3 / .aac / .m3u8</p>
+        </div>
+        <div>
+          <label for="inputWebUrl" class="block text-xs font-semibold text-stone-700 mb-1">เว็บไซต์สถานี (ไม่บังคับ)</label>
+          <input id="inputWebUrl" type="text" placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:border-amber-600" />
+        </div>
+        <div>
+          <label for="inputDesc" class="block text-xs font-semibold text-stone-700 mb-1">รายละเอียดสั้นๆ</label>
+          <input id="inputDesc" type="text" placeholder="เช่น เปิดเพลงยุค 90 ต่อเนื่อง 24 ชั่วโมง" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:border-amber-600" />
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" id="cancelModalBtn" class="retro-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-700 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="retro-btn-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: ค้นหาคลื่นจากฐานข้อมูล radio-browser -->
+  <div id="searchModal" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl max-h-[92dvh] flex flex-col bg-[#faf5ec] border-[3px] border-[#574132] rounded-2xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-[#d6c7b2]">
+        <div>
+          <h4 class="text-lg font-bold text-stone-800">ค้นหาคลื่นวิทยุออนไลน์</h4>
+          <p class="text-[11px] text-stone-500">ข้อมูลจาก radio-browser.info (ฐานข้อมูลสถานีวิทยุทั่วโลกที่ชุมชนช่วยกันดูแล) · กด "ลองฟัง" ก่อนค่อยเพิ่ม</p>
+        </div>
+        <button id="closeSearchBtn" type="button" class="text-stone-500 hover:text-stone-800 p-1 cursor-pointer" aria-label="ปิด">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="searchForm" class="mt-3 flex flex-col sm:flex-row gap-2">
+        <input id="searchInput" type="text" placeholder="ชื่อคลื่น เช่น fm 91, green wave, 90s (เว้นว่าง = ยอดนิยม)" class="flex-1 px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:border-amber-600" />
+        <select id="searchCountry" class="px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:border-amber-600">
+          <option value="TH">ประเทศไทย</option>
+          <option value="">ทั้งโลก</option>
+          <option value="JP">ญี่ปุ่น</option>
+          <option value="KR">เกาหลีใต้</option>
+          <option value="US">สหรัฐฯ</option>
+          <option value="GB">อังกฤษ</option>
+        </select>
+        <button type="submit" class="retro-btn-primary px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer">ค้นหา</button>
+      </form>
+
+      <div id="tagChips" class="mt-2 flex flex-wrap gap-1.5 text-xs"></div>
+
+      <div id="searchResults" class="mt-3 flex-1 min-h-[120px] overflow-y-auto rounded-xl border border-[#d6c7b2] bg-white/60 divide-y divide-[#eadfcc]"></div>
+    </div>
+  </div>
+
+  <!-- แถบเครื่องเล่นขนาดเล็กติดล่างจอ (เฉพาะมือถือ) -->
+  <div id="miniBar" class="hidden fixed bottom-0 inset-x-0 z-40 md:hidden pointer-events-none">
+    <div class="pointer-events-auto mx-2 mb-2 vfd-screen rounded-2xl px-3 py-2 flex items-center gap-2 shadow-2xl">
+      <div class="min-w-0 flex-1">
+        <div id="miniName" class="amber-text-glow text-sm font-bold truncate"></div>
+        <div id="miniStatus" class="text-[11px] text-stone-300 truncate"></div>
+      </div>
+      <button id="miniPrev" type="button" aria-label="คลื่นก่อนหน้า" class="vfd-btn p-2 rounded-xl cursor-pointer card-act">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="3" height="16"/></svg>
+      </button>
+      <button id="miniPlay" type="button" aria-label="เล่น/หยุด" class="retro-btn-primary rounded-xl cursor-pointer card-act" style="min-width:52px"></button>
+      <button id="miniNext" type="button" aria-label="คลื่นถัดไป" class="vfd-btn p-2 rounded-xl cursor-pointer card-act">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16" y="4" width="3" height="16"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="toastBox" class="fixed bottom-4 right-4 z-[60] hidden max-w-xs bg-stone-900 text-amber-100 border border-amber-500/50 px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm"></div>
+
+  <script>
+    /* ============================================================
+     * ข้อมูลเริ่มต้น  (streams = ลิงก์สตรีมเสียง ใส่ได้หลายลิงก์ ลองตามลำดับ)
+     * หมายเหตุ: ลิงก์ของสถานีเปลี่ยนได้ตลอด ถ้าตัวไหนเงียบ ให้ใช้ "ค้นหาคลื่น"
+     * ============================================================ */
+    const DEFAULT_STATIONS = [
+      { id: 'cool-fahrenheit-93', name: 'Cool Fahrenheit (COOLISM)', category: 'ฮิตยุค 90s – 2000s', dial: '93.0 FM',
+        streams: ['https://coolism-web.cdn.byteark.com/;stream/1'], webUrl: 'https://www.coolism.net/',
+        desc: 'คลื่นเพลงเพราะ รวมเพลงฮิตยุค 90s – 2000s และป๊อปฟังสบาย' },
+      { id: 'greenwave-1065', name: 'Green Wave 106.5 FM (ATIME)', category: 'เพลงไทยฮิตตลอดกาล', dial: '106.5 FM',
+        streams: ['https://atimeonline2.smartclick.co.th/green'], webUrl: 'https://atime.live/greenwave',
+        desc: 'เพลงไทยฮิตคุณภาพตลอดกาล ตั้งแต่ยุค 90s ถึงปัจจุบัน' },
+      { id: 'efm-94', name: 'EFM 94 (ATIME)', category: 'เพลงฮิตและวาไรตี้', dial: '94.0 FM',
+        streams: ['https://atimeonline2.smartclick.co.th/efm'], webUrl: 'https://atime.live/efm',
+        desc: 'คลื่นเพลงฮิตและรายการทอล์กวาไรตี้' },
+      { id: 'hotwave-atime', name: 'Hotwave (ATIME)', category: 'เพลงไทยป๊อป/อินดี้', dial: 'ONLINE',
+        streams: ['https://atimeonline2.smartclick.co.th/hotwave'], webUrl: 'https://atime.live/hotwave',
+        desc: 'เพลงไทยป๊อป/อินดี้ จากเครือ ATIME เดียวกับ Green Wave และ EFM' },
+      // ---- เพลงสากล 80s–90s (ฝังไว้ในไฟล์ ถ้าตัวไหนเล่นไม่ได้ระบบจะติดป้ายแดงให้เอง) ----
+      { id: 'somafm-u80s', cat: 'intl', name: 'SomaFM Underground 80s', category: 'เพลงสากล 80s', dial: 'ONLINE',
+        streams: ['https://ice1.somafm.com/u80s-128-mp3', 'https://ice2.somafm.com/u80s-128-mp3'], webUrl: 'https://somafm.com/u80s/',
+        desc: 'ซินธ์ป๊อป นิวเวฟ และเพลงอินดี้ยุค 80s ไม่มีโฆษณา' },
+      { id: 'wayback-radio', cat: 'intl', name: 'Wayback Radio', category: 'Top 40 ยุคทอง', dial: 'ONLINE',
+        streams: ['https://s5.citrus3.com:8244/stream'], webUrl: '',
+        desc: 'ทริปย้อนเวลาเพลงฮิต Top 40 ยุคทองของเพลงป๊อป' },
+      { id: 'ultimate-oldies', cat: 'intl', name: 'Ultimate Oldies Radio', category: 'ฮิตยุค 50s–80s', dial: 'ONLINE',
+        streams: ['https://puma.streemlion.com:1785/stream'], webUrl: '',
+        desc: 'เพลงฮิตสากลยุค 50s ถึง 80s' },
+      { id: 'eurodance-radio', cat: 'intl', name: 'Eurodance Radio (90s)', category: 'ยูโรแดนซ์ 90s', dial: 'ONLINE',
+        streams: ['http://daydeeeurodance.stream.laut.fm/daydeeeurodance'], webUrl: '',
+        desc: 'เพลงยูโรแดนซ์ยุค 90s' },
+      { id: 'italopower', cat: 'intl', name: 'Radio ItaloPower!', category: 'อิตาโลดิสโก้ / ไฮเอ็นอาร์จี 80s', dial: 'ONLINE',
+        streams: ['https://stream.deevaradio.net:10443/italopower'], webUrl: '',
+        desc: 'อิตาโลดิสโก้ ไฮเอ็นอาร์จี และสเปซซินธ์ยุค 80s' }
+    ];
+
+    const STORAGE_KEY  = 'retro90s_stations_v4';
+    const OLD_KEY      = 'retro90s_inline_autoplay_stations_v3';
+    const SETTINGS_KEY = 'retro90s_settings_v4';
+    const SEARCH_TAGS  = ['news', '80s', '90s', 'oldies', 'pop', 'rock', 'lukthung'];
+    const MIGRATION_VERSION = 3;
+    // คลื่นแนะนำเดิมที่ผู้ใช้ทดสอบแล้วเล่นไม่ได้ จะถูกเอาออกให้อัตโนมัติ 1 ครั้ง
+    const DEAD_DEFAULT_IDS = ['smooth-1055', 'chill-online', 'eazy-fm-1055', 'hitz-thailand-955', 'prd-radio-88'];
+    // คำค้นสำหรับ "เติมคลื่นแนะนำ" (ค้นเฉพาะประเทศไทย และกรองคลื่นที่ฐานข้อมูลตรวจแล้วว่ายังออกอากาศ)
+    const TABS = [
+      { id: 'all', label: 'ทั้งหมด' },
+      { id: 'fav', label: '★ โปรด' },
+      { id: 'main', label: 'ช่องเดิม' },
+      { id: 'news', label: 'ข่าว (เสียงไทย)' },
+      { id: 'intl', label: 'เพลงสากล 80–90s' }
+    ];
+    const SUGGEST_QUERIES = [
+      // กลุ่ม main = ช่องเพลงไทย/ฮิตแนวเดิม
+      { group: 'main', cat: 'main', name: 'seed' }, { group: 'main', cat: 'main', name: 'fat' },
+      { group: 'main', cat: 'main', name: 'virgin' }, { group: 'main', cat: 'main', name: 'hitz' },
+      { group: 'main', cat: 'main', name: 'eazy' }, { group: 'main', cat: 'main', name: 'smooth' },
+      { group: 'main', cat: 'main', name: 'chill' }, { group: 'main', cat: 'main', name: 'hotwave' },
+      { group: 'main', cat: 'main', name: 'flex' },
+      { group: 'main', cat: 'main', tag: '90s', take: 3 }, { group: 'main', cat: 'main', tag: 'oldies', take: 2 },
+      { group: 'main', cat: 'main', tag: 'pop', take: 2 },
+      // กลุ่ม news = ข่าว เสียงไทย (ค้นเฉพาะประเทศไทย)
+      { group: 'news', cat: 'news', tag: 'news', take: 5 }, { group: 'news', cat: 'news', name: 'news', take: 3 },
+      { group: 'news', cat: 'news', name: 'ข่าว', take: 3 }, { group: 'news', cat: 'news', name: 'nbt', take: 1 },
+      { group: 'news', cat: 'news', name: 'radio thailand', take: 2 }, { group: 'news', cat: 'news', name: 'mcot', take: 2 },
+      { group: 'news', cat: 'news', name: 'js100', take: 1 }, { group: 'news', cat: 'news', name: 'fm 91', take: 1 },
+      { group: 'news', cat: 'news', name: 'สวท', take: 1 },
+      // กลุ่ม intl = เพลงสากลป๊อป 80s–90s (ค้นทั่วโลก เสียงอังกฤษ)
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', tag: '80s', take: 4 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', tag: '90s', take: 4 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', tag: 'oldies', take: 3 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', name: '80s', take: 3 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', name: '90s', take: 3 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', name: 'retro', take: 2 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', name: 'top 40', take: 2 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', name: 'classic hits', take: 3 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', name: 'love songs', take: 2 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', name: 'gold', take: 2 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', name: 'pop hits', take: 2 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', tag: 'adult contemporary', take: 3 },
+      { group: 'intl', cat: 'intl', cc: '', language: 'english', tag: 'soft rock', take: 2 },
+      { group: 'news', cat: 'news', language: 'thai', tag: 'news', take: 4 },
+      { group: 'news', cat: 'news', language: 'thai', name: 'ข่าว', take: 4 },
+      { group: 'news', cat: 'news', name: 'จส100', take: 1 }, { group: 'news', cat: 'news', name: 'js 100', take: 1 },
+      { group: 'news', cat: 'news', name: 'traffic', take: 2 }, { group: 'news', cat: 'news', name: 'จราจร', take: 2 },
+      { group: 'news', cat: 'news', name: 'thai pbs', take: 2 }, { group: 'news', cat: 'news', name: 'ไทยพีบีเอส', take: 1 },
+      { group: 'news', cat: 'news', name: 'ครอบครัวข่าว', take: 2 }, { group: 'news', cat: 'news', name: 'คลื่นความคิด', take: 1 },
+      { group: 'news', cat: 'news', name: 'ทอล์ก', take: 2 }, { group: 'news', cat: 'news', name: 'info', take: 2 }
+    ];
+
+    /* ---------- helpers ---------- */
+    const $ = (id) => document.getElementById(id);
+    const clone = (o) => JSON.parse(JSON.stringify(o));
+    const isHttpUrl = (u) => /^https?:\/\/\S+$/i.test(String(u || '').trim());
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function lsGet(key) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+    function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { console.warn('localStorage:', e); } }
+    function newId() { return 'custom-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+    function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    /* ---------- DOM ---------- */
+    const audioEl = $('radioAudio');
+    const stationGrid = $('stationGrid');
+    const stationCountBadge = $('stationCountBadge');
+    const statusDot = $('statusDot'), statusText = $('statusText');
+    const currentDialBadge = $('currentDialBadge'), currentStationName = $('currentStationName'), currentStationDesc = $('currentStationDesc');
+    const dialNeedle = $('dialNeedle'), equalizer = $('equalizer');
+    const playPauseBtn = $('playPauseBtn'), playIcon = $('playIcon'), pauseIcon = $('pauseIcon'), playPauseLabel = $('playPauseLabel');
+    const muteBtn = $('muteBtn'), volHighIcon = $('volHighIcon'), volMuteIcon = $('volMuteIcon'), volumeSlider = $('volumeSlider'), volumePercent = $('volumePercent');
+    const fallbackBanner = $('fallbackBanner'), fallbackMsg = $('fallbackMsg');
+    const sleepSelect = $('sleepSelect'), sleepLeft = $('sleepLeft');
+    const stationModal = $('stationModal'), stationForm = $('stationForm'), modalTitle = $('modalTitle');
+    const searchModal = $('searchModal'), searchForm = $('searchForm'), searchInput = $('searchInput'), searchCountry = $('searchCountry');
+    const searchResultsEl = $('searchResults'), tagChips = $('tagChips');
+    const toastBox = $('toastBox');
+    const miniBar = $('miniBar'), miniName = $('miniName'), miniStatus = $('miniStatus'), miniPlay = $('miniPlay');
+    const ICON_PLAY = '<svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
+    const ICON_PAUSE = '<svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+    miniPlay.innerHTML = ICON_PLAY;
+    function updateMini(state, text) {
+      miniStatus.textContent = text;
+      miniPlay.innerHTML = (state === 'playing' || state === 'connecting') ? ICON_PAUSE : ICON_PLAY;
+    }
+
+    /* ---------- state ---------- */
+    let stations = [];
+    let current = null;           // สถานีที่เลือกอยู่ (อาจเป็นคลื่นที่ยังไม่ได้บันทึก เช่น ตอนลองฟังจากการค้นหา)
+    let wantPlay = false;         // ผู้ใช้ "ต้องการให้เล่นอยู่" หรือไม่
+    let hadPlayed = false;        // รอบนี้เคยเล่นติดแล้วหรือยัง (ใช้แยกสัญญาณหลุดกับลิงก์เสีย)
+    let lastState = 'idle';
+    let hls = null;
+    let token = 0;                // ป้องกัน callback เก่าตีกับการเปลี่ยนคลื่นรัวๆ
+    let cands = [], candIdx = 0, retry = 0;
+    let connectTimer = null, stallTimer = null;
+    let sleepEnd = 0, sleepInterval = null;
+    let rbResults = [], activeTag = '', rbBase = null, activeTab = 'all', sortMode = 'manual';
+
+    /* ---------- toast ---------- */
+    let toastTimer = null;
+    function showToast(msg) {
+      toastBox.textContent = msg;
+      toastBox.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastBox.classList.add('hidden'), 3600);
+    }
+
+    /* ---------- stations storage ---------- */
+    function normalizeStation(s) {
+      if (!s || typeof s !== 'object' || !s.name) return null;
+      let streams = Array.isArray(s.streams) ? s.streams : (s.streamUrl ? [s.streamUrl] : []);
+      streams = [...new Set(streams.map((u) => String(u || '').trim()).filter(isHttpUrl))];
+      return {
+        id: String(s.id || newId()),
+        name: String(s.name).trim().slice(0, 120),
+        category: String(s.category || '').slice(0, 120),
+        dial: String(s.dial || 'ONLINE').slice(0, 24),
+        streams,
+        webUrl: isHttpUrl(s.webUrl) ? String(s.webUrl).trim() : '',
+        desc: String(s.desc || '').slice(0, 240),
+        favicon: isHttpUrl(s.favicon) ? String(s.favicon).trim() : '',
+        hls: !!s.hls,
+        fav: !!s.fav,
+        bad: !!s.bad,
+        cat: ['main', 'news', 'intl'].includes(s.cat) ? s.cat : 'main'
+      };
+    }
+
+    function loadStations() {
+      const saved = lsGet(STORAGE_KEY);
+      if (Array.isArray(saved)) {
+        const list = saved.map(normalizeStation).filter(Boolean);
+        if (list.length) { stations = list; return; }
+      }
+      stations = clone(DEFAULT_STATIONS).map(normalizeStation);
+      // ย้ายคลื่นที่ผู้ใช้เพิ่มเองจากเวอร์ชันเก่า
+      const old = lsGet(OLD_KEY);
+      if (Array.isArray(old)) {
+        const customs = old.filter((s) => s && typeof s.id === 'string' && s.id.startsWith('custom-')).map(normalizeStation).filter(Boolean);
+        stations = customs.concat(stations);
+      }
+      saveStations();
+    }
+    function saveStations() { lsSet(STORAGE_KEY, stations); }
+    function tabMatch(s, id) { return id === 'all' || (id === 'fav' ? s.fav : s.cat === id); }
+    function visibleStations() { return sortedStations().filter((s) => tabMatch(s, activeTab)); }
+    function renderTabs() {
+      $('tabBar').innerHTML = TABS.map((t) => {
+        const n = stations.filter((s) => tabMatch(s, t.id)).length;
+        return `<button type="button" data-tab="${t.id}" class="chip px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold cursor-pointer ${activeTab === t.id ? 'on' : ''}">${t.label} <span class="opacity-70">${n}</span></button>`;
+      }).join('');
+    }
+    $('sortSelect').addEventListener('change', (e) => { sortMode = e.target.value; saveSettings(); renderStations(); });
+    $('tabBar').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]');
+      if (!b) return;
+      activeTab = b.dataset.tab;
+      saveSettings(); renderStations();
+    });
+
+    function saveSettings() {
+      const s = lsGet(SETTINGS_KEY) || {};
+      s.volume = audioEl.volume;
+      s.tab = activeTab;
+      s.sort = sortMode;
+      if (current) s.lastId = current.id;
+      lsSet(SETTINGS_KEY, s);
+    }
+    // เลขคลื่น: ดึงจากช่องความถี่ก่อน ถ้าไม่มีลองดึงจากชื่อ (เช่น "Fat Radio 104.5") ไม่มีเลขจะอยู่ท้ายสุด
+    function freqOf(s) {
+      const pick = (txt) => {
+        const m = String(txt || '').match(/(\d{2,3}(?:\.\d+)?)/);
+        if (m) { const f = parseFloat(m[1]); if (f >= 87 && f <= 109) return f; }
+        return null;
+      };
+      const f = pick(s.dial); if (f !== null) return f;
+      const g = pick(s.name); return g !== null ? g : Infinity;
+    }
+    function sortedStations() {
+      const nameCmp = (a, b) => a.s.name.localeCompare(b.s.name, 'th', { numeric: true, sensitivity: 'base' });
+      return stations.map((s, i) => ({ s, i })).sort((a, b) => {
+        if (a.s.bad !== b.s.bad) return a.s.bad ? 1 : -1;          // คลื่นที่เล่นไม่ได้อยู่ท้ายเสมอ
+        if (sortMode === 'name') return nameCmp(a, b) || (a.i - b.i);
+        if (sortMode === 'freq') {
+          const fa = freqOf(a.s), fb = freqOf(b.s);
+          if (fa !== fb) return fa < fb ? -1 : 1;
+          return nameCmp(a, b) || (a.i - b.i);
+        }
+        return (b.s.fav - a.s.fav) || (a.i - b.i);                  // เรียงเอง: คลื่นโปรดขึ้นก่อน
+      }).map((x) => x.s);
+    }
+
+    /* ---------- UI status ---------- */
+    function setStatus(state, text) {
+      lastState = state;
+      statusText.textContent = text;
+      statusDot.className = 'w-2 h-2 rounded-full';
+      equalizer.classList.remove('playing');
+      if (state === 'playing') {
+        statusDot.classList.add('bg-emerald-400', 'animate-pulse');
+        equalizer.classList.add('playing');
+        playIcon.classList.add('hidden'); pauseIcon.classList.remove('hidden');
+        playPauseLabel.textContent = 'หยุดเล่น';
+      } else if (state === 'connecting') {
+        statusDot.classList.add('bg-amber-400', 'animate-pulse');
+        playIcon.classList.add('hidden'); pauseIcon.classList.remove('hidden');
+        playPauseLabel.textContent = 'กำลังเชื่อมต่อ';
+      } else if (state === 'error') {
+        statusDot.classList.add('bg-red-500');
+        playIcon.classList.remove('hidden'); pauseIcon.classList.add('hidden');
+        playPauseLabel.textContent = 'ลองใหม่';
+      } else {
+        statusDot.classList.add('bg-stone-500');
+        playIcon.classList.remove('hidden'); pauseIcon.classList.add('hidden');
+        playPauseLabel.textContent = 'เล่นวิทยุ';
+      }
+      updateMini(state, text);
+      document.title = (state === 'playing' && current) ? '▶ ' + current.name + ' – 90s Retro Radio' : '90s Retro Radio - เครื่องเล่นวิทยุออนไลน์ส่วนตัว';
+      try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = (state === 'playing' || state === 'connecting') ? 'playing' : 'paused'; } catch (e) {}
+    }
+
+    function dialPosFor(st) {
+      const m = String(st.dial || '').match(/(\d{2,3}(?:\.\d)?)/);
+      if (m) { const f = parseFloat(m[1]); if (f >= 88 && f <= 108) return 2 + ((f - 88) / 20) * 94; }
+      let h = 0; for (const c of st.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+      return 10 + (h % 80);
+    }
+
+    function selectStationUI(st) {
+      current = st;
+      currentStationName.textContent = st.name;
+      currentStationDesc.textContent = st.desc || st.category || '';
+      currentDialBadge.textContent = st.dial || 'ONLINE';
+      dialNeedle.style.left = dialPosFor(st) + '%';
+      miniName.textContent = st.name;
+      miniBar.classList.remove('hidden');
+      saveSettings();
+      updateMediaSession();
+    }
+
+    function resetCurrentUI() {
+      current = null;
+      currentStationName.textContent = 'ยังไม่ได้เลือกสถานีวิทยุ';
+      currentStationDesc.textContent = 'เลือกคลื่นด้านล่างเพื่อเริ่มฟังเพลง';
+      currentDialBadge.textContent = '--.- MHz';
+      dialNeedle.style.left = '12%';
+      miniBar.classList.add('hidden');
+    }
+
+    function showFallback(msg) {
+      fallbackMsg.textContent = msg;
+      $('fallbackWebBtn').classList.toggle('hidden', !(current && current.webUrl));
+      fallbackBanner.classList.remove('hidden');
+    }
+
+    /* ---------- Media Session (ปุ่มบนหน้าจอล็อก / หูฟัง) ---------- */
+    function updateMediaSession() {
+      if (!('mediaSession' in navigator) || !current) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: current.name, artist: current.dial || 'Online Radio', album: '90s Thai Retro Radio',
+          artwork: current.favicon ? [{ src: current.favicon, sizes: '96x96' }] : []
+        });
+      } catch (e) {}
+    }
+    function initMediaSession() {
+      if (!('mediaSession' in navigator)) return;
+      const set = (a, fn) => { try { navigator.mediaSession.setActionHandler(a, fn); } catch (e) {} };
+      set('play', () => { if (current) playStation(current); });
+      set('pause', () => stopPlayback('หยุดเล่นชั่วคราว'));
+      set('stop', () => stopPlayback('หยุดเล่นชั่วคราว'));
+      set('previoustrack', () => stepStation(-1));
+      set('nexttrack', () => stepStation(1));
+    }
+
+    /* ============================================================
+     * Playback engine
+     * ============================================================ */
+    function detachAudio() {
+      clearTimeout(connectTimer); clearTimeout(stallTimer);
+      if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+      try { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); } catch (e) {}
+    }
+
+    function stopPlayback(msg) {
+      token++; wantPlay = false; hadPlayed = false;
+      detachAudio();
+      setStatus('idle', msg || 'หยุดเล่นแล้ว');
+    }
+
+    function buildCandidates(st) {
+      const out = [];
+      for (let u of st.streams || []) {
+        u = u.trim();
+        // หน้าเว็บ https บล็อกสตรีม http อยู่แล้ว จึงลองอัปเกรดเป็น https ให้
+        if (location.protocol === 'https:' && u.startsWith('http://')) u = 'https://' + u.slice(7);
+        if (!out.includes(u)) out.push(u);
+      }
+      return out;
+    }
+
+    function playStation(st) {
+      if (!st) return;
+      token++; hadPlayed = false;
+      detachAudio();
+      selectStationUI(st);
+      fallbackBanner.classList.add('hidden');
+      renderStations();
+
+      const urls = buildCandidates(st);
+      if (!urls.length) {
+        wantPlay = false;
+        setStatus('idle', 'คลื่นนี้ยังไม่มีลิงก์สตรีมเสียง');
+        showFallback(st.webUrl ? 'คลื่นนี้ยังไม่มีลิงก์สตรีมตรง กดเปิดเว็บสถานีเพื่อฟังผ่านเว็บทางการ หรือแก้ไขคลื่นเพื่อใส่ลิงก์สตรีม' : 'คลื่นนี้ยังไม่มีทั้งลิงก์สตรีมและเว็บไซต์ กดดินสอที่การ์ดเพื่อเพิ่มข้อมูล');
+        return;
+      }
+      wantPlay = true; retry = 0; cands = urls; candIdx = 0;
+      startCandidate();
+    }
+
+    function startCandidate() {
+      if (!current || !wantPlay) return;
+      const my = ++token;
+      const url = cands[candIdx];
+      setStatus('connecting', cands.length > 1 ? `กำลังเชื่อมต่อ... (ลิงก์ ${candIdx + 1}/${cands.length})` : 'กำลังเชื่อมต่อ...');
+      clearTimeout(connectTimer);
+      connectTimer = setTimeout(() => { if (my === token) failCandidate('timeout'); }, 15000);
+
+      const isHls = current.hls || /\.m3u8(\?|#|$)/i.test(url);
+      try {
+        if (isHls && !audioEl.canPlayType('application/vnd.apple.mpegurl') && window.Hls && Hls.isSupported()) {
+          hls = new Hls();
+          hls.on(Hls.Events.MANIFEST_PARSED, () => { if (my === token) audioEl.play().catch((e) => onPlayReject(e, my)); });
+          hls.on(Hls.Events.ERROR, (_, d) => { if (my === token && d && d.fatal) failCandidate('hls'); });
+          hls.loadSource(url);
+          hls.attachMedia(audioEl);
+        } else {
+          audioEl.src = url;
+          audioEl.play().catch((e) => onPlayReject(e, my));
+        }
+      } catch (e) {
+        failCandidate('exception');
+      }
+    }
+
+    function onPlayReject(e, my) {
+      if (my !== token) return;
+      if (e && e.name === 'NotAllowedError') {
+        token++; wantPlay = false; detachAudio();
+        setStatus('idle', 'เบราว์เซอร์ไม่อนุญาตให้เล่นเอง กดปุ่มเล่นอีกครั้ง');
+        return;
+      }
+      if (e && e.name === 'AbortError') return;
+      failCandidate((e && e.name) || 'play-rejected');
+    }
+
+    function failCandidate(reason) {
+      if (!wantPlay || !current) return;
+      const my = ++token;
+      detachAudio();
+      console.warn('[radio] stream failed:', reason, cands[candIdx]);
+
+      // เคยเล่นติดแล้วแต่สัญญาณหลุด → ต่อลิงก์เดิมซ้ำก่อน
+      if (hadPlayed) {
+        hadPlayed = false;
+        setStatus('connecting', 'สัญญาณหลุด กำลังต่อใหม่...');
+        setTimeout(() => { if (my === token && wantPlay) startCandidate(); }, 1000);
+        return;
+      }
+      candIdx++;
+      if (candIdx < cands.length) {
+        setStatus('connecting', 'ลิงก์นี้ใช้ไม่ได้ กำลังลองลิงก์สำรอง...');
+        setTimeout(() => { if (my === token && wantPlay) startCandidate(); }, 300);
+        return;
+      }
+      retry++;
+      if (retry <= 2) {
+        candIdx = 0;
+        setStatus('connecting', `เชื่อมต่อไม่ติด ลองใหม่ครั้งที่ ${retry}/2...`);
+        setTimeout(() => { if (my === token && wantPlay) startCandidate(); }, 1500 * retry);
+        return;
+      }
+      giveUp();
+    }
+
+    function markBad(st, bad) {
+      if (!st) return;
+      const saved = stations.find((s) => s.id === st.id);
+      if (!saved || !!saved.bad === bad) return;
+      saved.bad = bad; saveStations(); renderStations();
+    }
+
+    function giveUp() {
+      token++; wantPlay = false; hadPlayed = false;
+      detachAudio();
+      markBad(current, true);
+      setStatus('error', 'เชื่อมต่อสตรีมไม่ได้');
+      showFallback('ลองครบทุกลิงก์แล้วยังเล่นไม่ได้ อาจเป็นเพราะสถานีปิดหรือเปลี่ยนลิงก์ ลองกด "ค้นหาคลื่นอื่น" เพื่อหาลิงก์ใหม่ หรือเปิดเว็บสถานีโดยตรง');
+    }
+
+    audioEl.addEventListener('playing', () => {
+      if (!wantPlay) return;
+      clearTimeout(connectTimer); clearTimeout(stallTimer);
+      hadPlayed = true; retry = 0;
+      markBad(current, false);
+      fallbackBanner.classList.add('hidden');
+      setStatus('playing', 'กำลังออกอากาศสด');
+    });
+    audioEl.addEventListener('waiting', () => {
+      if (!wantPlay) return;
+      setStatus('connecting', 'กำลังบัฟเฟอร์สัญญาณ...');
+      clearTimeout(stallTimer);
+      const my = token;
+      stallTimer = setTimeout(() => { if (my === token && wantPlay) failCandidate('stall'); }, 12000);
+    });
+    audioEl.addEventListener('error', () => {
+      if (!wantPlay) return;
+      if (!audioEl.getAttribute('src') && !hls) return;   // error ที่เกิดจากการเคลียร์ src เอง
+      failCandidate('media-error');
+    });
+    audioEl.addEventListener('ended', () => { if (wantPlay) failCandidate('ended'); });
+
+    window.addEventListener('online', () => { if (lastState === 'error' && current) playStation(current); });
+
+    function togglePlay() {
+      if (!current) {
+        const list = visibleStations().length ? visibleStations() : sortedStations();
+        const first = list.find((s) => s.streams.length && !s.bad) || list[0];
+        if (first) playStation(first);
+        return;
+      }
+      if (wantPlay) stopPlayback('หยุดเล่นชั่วคราว'); else playStation(current);
+    }
+
+    function stepStation(dir) {
+      const list = visibleStations().length ? visibleStations() : sortedStations();
+      if (!list.length) return;
+      let idx = current ? list.findIndex((s) => s.id === current.id) : -1;
+      if (idx === -1) idx = dir > 0 ? -1 : 0;
+      for (let k = 0; k < list.length; k++) {
+        idx = (idx + dir + list.length) % list.length;
+        if (list[idx].streams.length && !list[idx].bad) { playStation(list[idx]); return; }
+      }
+      selectStationUI(list[idx]); renderStations();
+    }
+
+    /* ---------- volume ---------- */
+    function syncVolIcons() {
+      const m = audioEl.muted || audioEl.volume === 0;
+      volHighIcon.classList.toggle('hidden', m);
+      volMuteIcon.classList.toggle('hidden', !m);
+    }
+    function applyVolume(v) {
+      v = Math.max(0, Math.min(1, v));
+      audioEl.volume = v;
+      if (v > 0) audioEl.muted = false;
+      volumeSlider.value = v;
+      volumePercent.textContent = Math.round(v * 100) + '%';
+      syncVolIcons();
+      saveSettings();
+    }
+    volumeSlider.addEventListener('input', (e) => applyVolume(parseFloat(e.target.value)));
+    muteBtn.addEventListener('click', () => { audioEl.muted = !audioEl.muted; syncVolIcons(); });
+
+    /* ---------- sleep timer ---------- */
+    function tickSleep() {
+      const left = sleepEnd - Date.now();
+      if (left <= 0) {
+        clearInterval(sleepInterval); sleepEnd = 0;
+        sleepSelect.value = '0'; sleepLeft.classList.add('hidden');
+        if (wantPlay) stopPlayback('ปิดวิทยุตามเวลาที่ตั้งไว้');
+        showToast('ปิดวิทยุตามเวลาที่ตั้งไว้แล้วครับ');
+        return;
+      }
+      const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+      sleepLeft.textContent = m + ':' + String(s).padStart(2, '0');
+    }
+    sleepSelect.addEventListener('change', () => {
+      clearInterval(sleepInterval); sleepEnd = 0;
+      const min = parseInt(sleepSelect.value, 10) || 0;
+      if (!min) { sleepLeft.classList.add('hidden'); return; }
+      sleepEnd = Date.now() + min * 60000;
+      sleepLeft.classList.remove('hidden');
+      tickSleep();
+      sleepInterval = setInterval(tickSleep, 1000);
+      showToast('จะปิดวิทยุอัตโนมัติใน ' + min + ' นาที');
+    });
+
+    /* ---------- controls ---------- */
+    playPauseBtn.addEventListener('click', togglePlay);
+    $('prevBtn').addEventListener('click', () => stepStation(-1));
+    $('nextBtn').addEventListener('click', () => stepStation(1));
+    $('miniPrev').addEventListener('click', () => stepStation(-1));
+    $('miniNext').addEventListener('click', () => stepStation(1));
+    miniPlay.addEventListener('click', togglePlay);
+    $('fallbackRetryBtn').addEventListener('click', () => { if (current) playStation(current); });
+    $('fallbackWebBtn').addEventListener('click', () => { if (current) openWeb(current); });
+    $('fallbackSearchBtn').addEventListener('click', () => openSearch(current ? current.name : ''));
+
+    function openWeb(st) {
+      if (!st || !st.webUrl) { showToast('คลื่นนี้ยังไม่ได้ระบุเว็บไซต์'); return; }
+      const w = Math.min(520, screen.availWidth - 24), h = Math.min(740, screen.availHeight - 48);
+      const left = Math.max(0, Math.round((screen.availWidth - w) / 2)), top = Math.max(0, Math.round((screen.availHeight - h) / 2));
+      const win = window.open(st.webUrl, 'RetroRadioWeb', `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+      if (!win) { showToast('เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป กรุณาอนุญาตแล้วลองใหม่'); return; }
+      try { win.opener = null; win.focus(); } catch (e) {}
+    }
+
+    /* ============================================================
+     * Station cards
+     * ============================================================ */
+    function renderStations() {
+      renderTabs();
+      const list = visibleStations();
+      stationGrid.innerHTML = '';
+      stationCountBadge.textContent = list.length + ' คลื่น';
+      if (!list.length) {
+        const msg = activeTab === 'fav' ? 'ยังไม่มีคลื่นโปรด กดรูปดาวที่การ์ดคลื่นเพื่อเพิ่ม'
+          : 'ยังไม่มีคลื่นในหมวดนี้ กด "เติมคลื่นแนะนำ" หรือ "ค้นหาคลื่น" (ต้องต่ออินเทอร์เน็ต)';
+        stationGrid.innerHTML = '<div class="col-span-full p-6 text-center text-sm text-stone-500 rounded-2xl border-2 border-dashed border-[#d6c7b2]">' + msg + '</div>';
+        return;
+      }
+      list.forEach((st) => {
+        const active = current && current.id === st.id;
+        const hasStream = st.streams.length > 0;
+        const card = document.createElement('div');
+        card.className = 'station-card rounded-2xl p-4 flex flex-col justify-between gap-3 cursor-pointer ' + (active ? 'active-station' : '');
+        card.dataset.cardId = st.id;
+        const star = st.fav ? 'fill="currentColor"' : 'fill="none"';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-stone-800 text-amber-300 font-digital">${escapeHtml(st.dial || 'ONLINE')}</span>
+                <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold ${st.bad ? 'bg-red-100 text-red-900 border border-red-300' : hasStream ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-amber-100 text-amber-900 border border-amber-300'}">
+                  ${st.bad ? 'เล่นไม่ได้ล่าสุด' : hasStream ? 'สตรีมตรง' + (st.streams.length > 1 ? ' +' + (st.streams.length - 1) + ' สำรอง' : '') : 'เว็บทางการเท่านั้น'}
+                </span>
+              </div>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button type="button" data-action="fav" data-id="${escapeHtml(st.id)}" title="คลื่นโปรด" class="card-act p-1.5 rounded-lg ${st.fav ? 'text-amber-500' : 'text-stone-400 hover:text-amber-500'} hover:bg-amber-100/70 transition cursor-pointer">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" ${star} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </button>
+                <button type="button" data-action="edit" data-id="${escapeHtml(st.id)}" title="แก้ไข" class="card-act p-1.5 rounded-lg text-stone-500 hover:text-amber-700 hover:bg-amber-100/70 transition cursor-pointer">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </button>
+                <button type="button" data-action="delete" data-id="${escapeHtml(st.id)}" title="ลบ" class="card-act p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+              </div>
+            </div>
+            <h4 class="mt-2 font-bold text-base text-stone-800 leading-snug">${escapeHtml(st.name)}</h4>
+            <p class="mt-1 text-xs text-stone-600 line-clamp-2">${escapeHtml(st.desc || st.category || '')}</p>
+          </div>
+          <div class="pt-2 border-t border-stone-200/80 flex items-center justify-between gap-2">
+            <button type="button" data-action="play" data-id="${escapeHtml(st.id)}" class="flex-1 py-2 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${active ? 'bg-amber-600 text-white shadow-sm' : 'bg-stone-800 hover:bg-amber-700 text-amber-50'}">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>${active ? 'คลื่นที่เลือกอยู่' : 'กดฟัง'}</span>
+            </button>
+            ${st.webUrl ? `<button type="button" data-action="web" data-id="${escapeHtml(st.id)}" title="เปิดเว็บสถานี" class="card-act py-2 px-2.5 rounded-xl font-semibold text-xs flex items-center justify-center bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </button>` : ''}
+          </div>`;
+        stationGrid.appendChild(card);
+      });
+    }
+
+    stationGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) {
+        const card = e.target.closest('[data-card-id]');
+        if (card) { const st = stations.find((s) => s.id === card.dataset.cardId); if (st) playStation(st); }
+        return;
+      }
+      const id = btn.dataset.id;
+      const st = stations.find((s) => s.id === id);
+      if (!st) return;
+      switch (btn.dataset.action) {
+        case 'play': playStation(st); break;
+        case 'web': openWeb(st); break;
+        case 'fav': st.fav = !st.fav; saveStations(); renderStations(); break;
+        case 'edit': openModal(st); break;
+        case 'delete': {
+          if (stations.length <= 1) { showToast('ต้องเหลือคลื่นไว้อย่างน้อย 1 คลื่นครับ'); return; }
+          if (!confirm('ลบคลื่น "' + st.name + '" ?')) return;
+          stations = stations.filter((s) => s.id !== id);
+          saveStations();
+          if (current && current.id === id) { stopPlayback('พร้อมใช้งาน'); resetCurrentUI(); }
+          renderStations();
+          showToast('ลบคลื่น "' + st.name + '" แล้ว');
+          break;
+        }
+      }
+    });
+
+    /* ============================================================
+     * Add / edit modal
+     * ============================================================ */
+    function openModal(st) {
+      if (st) {
+        modalTitle.textContent = 'แก้ไขข้อมูลคลื่นวิทยุ';
+        $('editStationId').value = st.id;
+        $('inputName').value = st.name;
+        $('inputCategory').value = st.category;
+        $('inputDial').value = st.dial;
+        $('inputCat').value = st.cat;
+        $('inputStreams').value = st.streams.join('\n');
+        $('inputWebUrl').value = st.webUrl;
+        $('inputDesc').value = st.desc;
+      } else {
+        modalTitle.textContent = 'เพิ่มคลื่นวิทยุส่วนตัว';
+        stationForm.reset();
+        $('inputCat').value = (activeTab === 'news' || activeTab === 'intl') ? activeTab : 'main';
+        $('editStationId').value = '';
+      }
+      stationModal.classList.remove('hidden');
+      $('inputName').focus();
+    }
+    function closeModal() { stationModal.classList.add('hidden'); }
+    $('openAddModalBtn').addEventListener('click', () => openModal(null));
+    $('closeModalBtn').addEventListener('click', closeModal);
+    $('cancelModalBtn').addEventListener('click', closeModal);
+    stationModal.addEventListener('click', (e) => { if (e.target === stationModal) closeModal(); });
+
+    stationForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = $('editStationId').value;
+      const name = $('inputName').value.trim();
+      if (!name) return;
+
+      const lines = $('inputStreams').value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const bad = lines.find((l) => !isHttpUrl(l));
+      if (bad) { showToast('ลิงก์ไม่ถูกต้อง (ต้องขึ้นต้นด้วย http:// หรือ https://): ' + bad.slice(0, 40)); return; }
+      const web = $('inputWebUrl').value.trim();
+      if (web && !isHttpUrl(web)) { showToast('ลิงก์เว็บไซต์ต้องขึ้นต้นด้วย http:// หรือ https://'); return; }
+
+      const existing = id ? stations.find((s) => s.id === id) : null;
+      const data = normalizeStation({
+        id: id || newId(), name,
+        category: $('inputCategory').value.trim() || 'คลื่นส่วนตัว',
+        dial: $('inputDial').value.trim() || 'ONLINE',
+        streams: lines, webUrl: web,
+        desc: $('inputDesc').value.trim() || 'สถานีวิทยุออนไลน์ส่วนตัว',
+        favicon: existing ? existing.favicon : '', hls: existing ? existing.hls : false, fav: existing ? existing.fav : false,
+        cat: $('inputCat').value
+      });
+
+      if (existing) {
+        stations[stations.indexOf(existing)] = data;
+        showToast('อัปเดตคลื่น "' + data.name + '" แล้ว');
+        if (current && current.id === id) {
+          if (wantPlay) playStation(data); else { selectStationUI(data); }
+        }
+      } else {
+        stations.unshift(data);
+        showToast('เพิ่มคลื่น "' + data.name + '" แล้ว');
+      }
+      saveStations(); renderStations(); closeModal();
+    });
+
+    /* ============================================================
+     * Search (radio-browser.info)
+     * ============================================================ */
+    const RB_BASES = [
+      'https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info',
+      'https://fi1.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'
+    ];
+
+    async function fetchJson(url, ms) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), ms || 9000);
+      try {
+        const r = await fetch(url, { signal: ctl.signal });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      } finally { clearTimeout(t); }
+    }
+
+    async function rbSearch(params) {
+      const qs = new URLSearchParams(params).toString();
+      const bases = rbBase ? [rbBase].concat(RB_BASES.filter((b) => b !== rbBase)) : shuffle(RB_BASES.slice());
+      let lastErr = null;
+      for (const b of bases) {
+        try { const data = await fetchJson(b + '/json/stations/search?' + qs); rbBase = b; return data; }
+        catch (err) { lastErr = err; }
+      }
+      throw lastErr || new Error('no server');
+    }
+
+    function rbToStation(s) {
+      const url = s.url_resolved || s.url;
+      return normalizeStation({
+        id: 'rb-' + s.stationuuid,
+        name: (s.name || '').trim() || 'Unnamed station',
+        category: (s.tags || '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 3).join(', ') || 'Radio',
+        dial: 'ONLINE',
+        streams: [url, s.url].filter(Boolean),
+        webUrl: s.homepage, favicon: s.favicon, hls: !!s.hls,
+        desc: [s.country, (s.codec || '').toUpperCase(), s.bitrate ? s.bitrate + 'kbps' : ''].filter(Boolean).join(' · ')
+      });
+    }
+
+    function renderTagChips() {
+      tagChips.innerHTML = '<span class="text-stone-500 self-center">แท็ก:</span>' + SEARCH_TAGS.map((t) =>
+        `<button type="button" data-tag="${t}" class="chip px-2.5 py-1 rounded-full font-semibold cursor-pointer ${activeTag === t ? 'on' : ''}">${t}</button>`).join('');
+    }
+    tagChips.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tag]');
+      if (!b) return;
+      activeTag = activeTag === b.dataset.tag ? '' : b.dataset.tag;
+      renderTagChips();
+      doSearch();
+    });
+
+    function openSearch(prefill) {
+      searchModal.classList.remove('hidden');
+      let force = false;
+      if (typeof prefill === 'string' && prefill) { searchInput.value = prefill; force = true; }
+      else if (activeTab === 'news') { searchInput.value = ''; searchCountry.value = 'TH'; activeTag = 'news'; force = true; }
+      else if (activeTab === 'intl') { searchInput.value = ''; searchCountry.value = ''; activeTag = '80s'; force = true; }
+      renderTagChips();
+      if (!rbResults.length || force) doSearch();
+      searchInput.focus();
+    }
+    function closeSearch() { searchModal.classList.add('hidden'); }
+    $('openSearchBtn').addEventListener('click', () => openSearch(''));
+    $('closeSearchBtn').addEventListener('click', closeSearch);
+    searchModal.addEventListener('click', (e) => { if (e.target === searchModal) closeSearch(); });
+    searchForm.addEventListener('submit', (e) => { e.preventDefault(); doSearch(); });
+    searchCountry.addEventListener('change', doSearch);
+
+    async function doSearch() {
+      const q = searchInput.value.trim();
+      const params = { hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: '80' };
+      if (q) params.name = q;
+      if (activeTag) params.tag = activeTag;
+      if (searchCountry.value) params.countrycode = searchCountry.value;
+      searchResultsEl.innerHTML = '<div class="p-6 text-center text-sm text-stone-500">กำลังค้นหา...</div>';
+      try {
+        let data = await rbSearch(params);
+        if (location.protocol === 'https:') data = data.filter((s) => /^https:/i.test(s.url_resolved || s.url || ''));
+        const seen = new Set();
+        data = data.filter((s) => { const u = s.url_resolved || s.url || ''; if (!u || seen.has(u)) return false; seen.add(u); return true; }).slice(0, 40);
+        rbResults = data;
+        renderResults();
+      } catch (err) {
+        console.warn('[radio] search failed', err);
+        rbResults = [];
+        searchResultsEl.innerHTML = '<div class="p-6 text-center text-sm text-red-700">เชื่อมต่อฐานข้อมูลคลื่นไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองกดค้นหาอีกครั้ง</div>';
+      }
+    }
+
+    function renderResults() {
+      if (!rbResults.length) {
+        searchResultsEl.innerHTML = '<div class="p-6 text-center text-sm text-stone-500">ไม่พบคลื่นที่ตรงกับคำค้น ลองเปลี่ยนคำค้น เอาแท็กออก หรือเลือก "ทั้งโลก"</div>';
+        return;
+      }
+      searchResultsEl.innerHTML = rbResults.map((s, i) => {
+        const added = stations.some((x) => x.id === 'rb-' + s.stationuuid);
+        const icon = isHttpUrl(s.favicon)
+          ? `<img src="${escapeHtml(s.favicon)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-9 h-9 rounded-lg object-cover bg-stone-200 shrink-0" onerror="this.style.visibility='hidden'">`
+          : '<div class="w-9 h-9 rounded-lg bg-stone-800 text-amber-300 font-digital text-xs flex items-center justify-center shrink-0">FM</div>';
+        const meta = [s.countrycode, (s.codec || '').toUpperCase(), s.bitrate ? s.bitrate + 'k' : '', (s.tags || '').split(',').slice(0, 3).join(', ')].filter(Boolean).join(' · ');
+        return `
+          <div class="p-2.5 flex items-center gap-2.5">
+            ${icon}
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold text-stone-800 truncate">${escapeHtml((s.name || '').trim() || 'Unnamed')}</div>
+              <div class="text-[11px] text-stone-500 truncate">${escapeHtml(meta)}</div>
+            </div>
+            <button type="button" data-act="try" data-i="${i}" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-amber-700 text-amber-50 text-xs font-semibold cursor-pointer">ลองฟัง</button>
+            <button type="button" data-act="add" data-i="${i}" ${added ? 'disabled' : ''} class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold ${added ? 'bg-stone-200 text-stone-400' : 'bg-amber-500 hover:bg-amber-400 text-stone-950 cursor-pointer'}">${added ? 'เพิ่มแล้ว' : '+ เพิ่ม'}</button>
+          </div>`;
+      }).join('');
+    }
+
+    searchResultsEl.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-act]');
+      if (!b || b.disabled) return;
+      const s = rbResults[parseInt(b.dataset.i, 10)];
+      if (!s) return;
+      const st = rbToStation(s);
+      if (!st) return;
+      if (b.dataset.act === 'try') {
+        const saved = stations.find((x) => x.id === st.id);
+        playStation(saved || st);
+      } else if (b.dataset.act === 'add') {
+        if (!stations.some((x) => x.id === st.id)) {
+          st.cat = (activeTab === 'news' || activeTab === 'intl') ? activeTab : 'main';
+          stations.unshift(st); saveStations(); renderStations(); renderResults();
+          showToast('เพิ่มคลื่น "' + st.name + '" แล้ว');
+        }
+      }
+    });
+
+    /* ============================================================
+     * Backup / restore / reset
+     * ============================================================ */
+    let autofillRunning = false;
+    async function autofillStations(silent, groups) {
+      const queries = SUGGEST_QUERIES.filter((q) => !groups || groups.includes(q.group));
+      if (autofillRunning) return { added: 0, ok: false };
+      autofillRunning = true;
+      const btn = $('autofillBtn');
+      const label = btn.textContent;
+      btn.disabled = true; btn.textContent = 'กำลังค้นหา...';
+      let added = 0, ok = false;
+      try {
+        const have = new Set();
+        stations.forEach((s) => { have.add(s.id); s.streams.forEach((u) => have.add(u)); });
+        const names = new Set(stations.map((s) => s.name.toLowerCase()));
+        const capCount = {}, CAP = 20;   // เติมไม่เกินหมวดละ 20 คลื่นต่อรอบ กันรายการรก
+        for (let i = 0; i < queries.length; i += 3) {
+          const chunk = queries.slice(i, i + 3);
+          const res = await Promise.all(chunk.map((q) => {
+            const p = { hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: '25' };
+            const cc = q.cc === undefined ? 'TH' : q.cc;
+            if (cc) p.countrycode = cc;
+            if (q.language) p.language = q.language;
+            if (q.name) p.name = q.name;
+            if (q.tag) p.tag = q.tag;
+            return rbSearch(p).then((r) => ({ q, r }), () => null);
+          }));
+          for (const item of res) {
+            if (!item) continue;
+            ok = true;
+            let take = item.q.take || 1;
+            const cKey = item.q.cat || 'main';
+            for (const s of item.r) {
+              if (take <= 0 || (capCount[cKey] || 0) >= CAP) break;
+              const url = s.url_resolved || s.url || '';
+              if (!url || (location.protocol === 'https:' && !/^https:/i.test(url))) continue;
+              if (have.has('rb-' + s.stationuuid) || have.has(url)) continue;
+              const nm = (s.name || '').trim().toLowerCase();
+              if (!nm || names.has(nm)) continue;
+              const st = rbToStation(s);
+              if (!st) continue;
+              st.cat = item.q.cat || 'main';
+              stations.push(st); have.add(st.id); have.add(url); names.add(nm);
+              take--; added++; capCount[cKey] = (capCount[cKey] || 0) + 1;
+            }
+          }
+        }
+        if (added) { saveStations(); renderStations(); }
+        if (!ok) { if (!silent) showToast('เชื่อมต่อฐานข้อมูลคลื่นไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'); }
+        else if (added) showToast('เติมคลื่นแนะนำให้ ' + added + ' คลื่น (อยู่ท้ายรายการ) ลองกดฟังได้เลย');
+        else if (!silent) showToast('ไม่พบคลื่นใหม่ที่ยังไม่มีในรายการ');
+      } finally {
+        autofillRunning = false; btn.disabled = false; btn.textContent = label;
+      }
+      return { added, ok };
+    }
+    $('autofillBtn').addEventListener('click', () => autofillStations(false, activeTab === 'news' ? ['news'] : activeTab === 'intl' ? ['intl'] : activeTab === 'main' ? ['main'] : ['main', 'news', 'intl']));
+
+    $('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ app: '90s-thai-retro-radio', version: 4, stations }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'retro-radio-stations.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    });
+    $('importBtn').addEventListener('click', () => $('importFile').click());
+    $('importFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const arr = Array.isArray(parsed) ? parsed : parsed.stations;
+        const list = (arr || []).map(normalizeStation).filter(Boolean);
+        if (!list.length) throw new Error('empty');
+        list.forEach((st) => {
+          const i = stations.findIndex((s) => s.id === st.id);
+          if (i >= 0) stations[i] = st; else stations.unshift(st);
+        });
+        saveStations(); renderStations();
+        showToast('นำเข้า ' + list.length + ' คลื่นเรียบร้อย');
+      } catch (err) {
+        showToast('ไฟล์นำเข้าไม่ถูกต้อง');
+      }
+    });
+    $('resetDefaultBtn').addEventListener('click', () => {
+      if (!confirm('รีเซ็ตรายการเป็นค่าแนะนำ? คลื่นที่เพิ่มเองและคลื่นโปรดจะหายไป (กด "สำรองรายการ" ไว้ก่อนได้)')) return;
+      stopPlayback('พร้อมใช้งาน'); resetCurrentUI();
+      stations = clone(DEFAULT_STATIONS).map(normalizeStation);
+      saveStations(); renderStations();
+      showToast('คืนค่ารายการคลื่นแนะนำแล้ว');
+    });
+
+    /* ---------- keyboard ---------- */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeModal(); closeSearch(); return; }
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!stationModal.classList.contains('hidden') || !searchModal.classList.contains('hidden')) return;
+      switch (e.key) {
+        case ' ': if (tag === 'button') return; e.preventDefault(); togglePlay(); break;
+        case 'ArrowRight': stepStation(1); break;
+        case 'ArrowLeft': stepStation(-1); break;
+        case 'ArrowUp': e.preventDefault(); applyVolume(audioEl.volume + 0.05); break;
+        case 'ArrowDown': e.preventDefault(); applyVolume(audioEl.volume - 0.05); break;
+        case 'm': case 'M': audioEl.muted = !audioEl.muted; syncVolIcons(); break;
+      }
+    });
+
+    /* ---------- init ---------- */
+    function migrateStations() {
+      const s = lsGet(SETTINGS_KEY) || {};
+      if ((s.migrated || 0) >= MIGRATION_VERSION) return;
+      stations = stations.filter((x) => !DEAD_DEFAULT_IDS.includes(x.id));
+      clone(DEFAULT_STATIONS).map(normalizeStation).forEach((d) => { if (!stations.some((x) => x.id === d.id)) stations.push(d); });
+      saveStations();
+      s.migrated = MIGRATION_VERSION; lsSet(SETTINGS_KEY, s);
+    }
+    loadStations();
+    migrateStations();
+    const settings = lsGet(SETTINGS_KEY) || {};
+    if (settings.tab && TABS.some((t) => t.id === settings.tab)) activeTab = settings.tab;
+    if (['manual', 'name', 'freq'].includes(settings.sort)) sortMode = settings.sort;
+    $('sortSelect').value = sortMode;
+    applyVolume(typeof settings.volume === 'number' ? settings.volume : 0.8);
+    initMediaSession();
+    const last = stations.find((s) => s.id === settings.lastId);
+    if (last) { selectStationUI(last); setStatus('idle', 'พร้อมเล่น กดปุ่มเล่นได้เลย'); }
+    else setStatus('idle', 'พร้อมใช้งาน');
+    renderStations();
+    const needGroups = [];
+    if (!settings.autofilled) needGroups.push('main');
+    if (!settings.autofilled2) needGroups.push('news', 'intl');
+    else if (!settings.autofilled3) needGroups.push('news', 'intl');   // เติมเพิ่มรอบที่ 2 (คำค้นชุดใหม่)
+    if (needGroups.length) {
+      autofillStations(true, needGroups).then((r) => {
+        if (r && r.ok) { const s = lsGet(SETTINGS_KEY) || {}; s.autofilled = 1; s.autofilled2 = 1; s.autofilled3 = 1; lsSet(SETTINGS_KEY, s); }
+      });
+    }
+  </script>
+</body>
+</html>
