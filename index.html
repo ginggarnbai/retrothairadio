@@ -202,6 +202,10 @@
               <span id="volumePercent" class="font-digital text-xs text-amber-300 w-8 text-right">80%</span>
             </div>
 
+            <label class="flex items-center gap-1.5 bg-stone-900/90 px-3 py-2 rounded-xl border border-stone-800 text-xs text-amber-300 cursor-pointer" title="ถ้าคลื่นที่เลือกเล่นไม่ได้ ให้ข้ามไปคลื่นถัดไปในแท็บเดียวกันเอง">
+              <input id="autoSkip" type="checkbox" checked class="accent-amber-500 w-4 h-4 cursor-pointer" /> ข้ามคลื่นที่เสียเอง
+            </label>
+
             <div class="flex items-center gap-2 bg-stone-900/90 px-3 py-2 rounded-xl border border-stone-800" title="ตั้งเวลาปิดวิทยุอัตโนมัติ">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
               <select id="sleepSelect" class="bg-stone-900 text-amber-300 text-xs rounded-md border border-stone-700 px-1.5 py-1 cursor-pointer">
@@ -258,6 +262,11 @@
           <option value="freq">เลขคลื่น (ต่ำ → สูง)</option>
         </select>
       </label>
+    </div>
+
+    <div class="mt-2">
+      <input id="filterInput" type="search" placeholder="ค้นหาในรายการ (ชื่อ / แนวเพลง / เลขคลื่น)" autocomplete="off"
+        class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:border-amber-600" />
     </div>
 
     <div id="stationGrid" class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
@@ -525,7 +534,7 @@
     let cands = [], candIdx = 0, retry = 0;
     let connectTimer = null, stallTimer = null;
     let sleepEnd = 0, sleepInterval = null;
-    let rbResults = [], activeTag = '', rbBase = null, activeTab = 'all', sortMode = 'manual';
+    let rbResults = [], activeTag = '', rbBase = null, activeTab = 'all', sortMode = 'manual', filterText = '', autoSkipOn = true, autoHops = 0, triedIds = new Set();
 
     /* ---------- toast ---------- */
     let toastTimer = null;
@@ -573,14 +582,25 @@
       saveStations();
     }
     function saveStations() { lsSet(STORAGE_KEY, stations); }
+    const CAT_LABELS = { main: 'เพลงไทย', news: 'ข่าว (เสียงไทย)', intl: 'เพลงสากล 80–90s' };
+    function catOptions(cur) {
+      return Object.keys(CAT_LABELS).map((k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${CAT_LABELS[k]}</option>`).join('');
+    }
     function tabMatch(s, id) { return id === 'all' || (id === 'fav' ? s.fav : s.cat === id); }
-    function visibleStations() { return sortedStations().filter((s) => tabMatch(s, activeTab)); }
+    function filterMatch(s) {
+      const q = filterText.trim().toLowerCase();
+      if (!q) return true;
+      return [s.name, s.category, s.desc, s.dial].some((x) => String(x || '').toLowerCase().includes(q));
+    }
+    function visibleStations() { return sortedStations().filter((s) => tabMatch(s, activeTab) && filterMatch(s)); }
     function renderTabs() {
       $('tabBar').innerHTML = TABS.map((t) => {
         const n = stations.filter((s) => tabMatch(s, t.id)).length;
         return `<button type="button" data-tab="${t.id}" class="chip px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold cursor-pointer ${activeTab === t.id ? 'on' : ''}">${t.label} <span class="opacity-70">${n}</span></button>`;
       }).join('');
     }
+    $('filterInput').addEventListener('input', (e) => { filterText = e.target.value; renderStations(); });
+    $('filterInput').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.target.value = ''; filterText = ''; renderStations(); e.stopPropagation(); } });
     $('sortSelect').addEventListener('change', (e) => { sortMode = e.target.value; saveSettings(); renderStations(); });
     $('tabBar').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tab]');
@@ -594,6 +614,7 @@
       s.volume = audioEl.volume;
       s.tab = activeTab;
       s.sort = sortMode;
+      s.autoSkip = autoSkipOn;
       if (current) s.lastId = current.id;
       lsSet(SETTINGS_KEY, s);
     }
@@ -730,8 +751,10 @@
       return out;
     }
 
-    function playStation(st) {
+    function playStation(st, isAuto) {
       if (!st) return;
+      if (!isAuto) { autoHops = 0; triedIds = new Set(); }
+      triedIds.add(st.id);
       token++; hadPlayed = false;
       detachAudio();
       selectStationUI(st);
@@ -825,6 +848,15 @@
       token++; wantPlay = false; hadPlayed = false;
       detachAudio();
       markBad(current, true);
+      if (autoSkipOn && current && autoHops < 6) {
+        const next = visibleStations().find((s) => !s.bad && s.streams.length && !triedIds.has(s.id));
+        if (next) {
+          autoHops++;
+          showToast('"' + current.name + '" เล่นไม่ได้ ข้ามไป "' + next.name + '"');
+          playStation(next, true);
+          return;
+        }
+      }
       setStatus('error', 'เชื่อมต่อสตรีมไม่ได้');
       showFallback('ลองครบทุกลิงก์แล้วยังเล่นไม่ได้ อาจเป็นเพราะสถานีปิดหรือเปลี่ยนลิงก์ ลองกด "ค้นหาคลื่นอื่น" เพื่อหาลิงก์ใหม่ หรือเปิดเว็บสถานีโดยตรง');
     }
@@ -946,7 +978,8 @@
       stationGrid.innerHTML = '';
       stationCountBadge.textContent = list.length + ' คลื่น';
       if (!list.length) {
-        const msg = activeTab === 'fav' ? 'ยังไม่มีคลื่นโปรด กดรูปดาวที่การ์ดคลื่นเพื่อเพิ่ม'
+        const msg = filterText.trim() ? 'ไม่พบคลื่นที่ตรงกับ "' + filterText.trim() + '" ในแท็บนี้ ลองเปลี่ยนคำค้นหรือเลือกแท็บ "ทั้งหมด"'
+          : activeTab === 'fav' ? 'ยังไม่มีคลื่นโปรด กดรูปดาวที่การ์ดคลื่นเพื่อเพิ่ม'
           : 'ยังไม่มีคลื่นในหมวดนี้ กด "เติมคลื่นแนะนำ" หรือ "ค้นหาคลื่น" (ต้องต่ออินเทอร์เน็ต)';
         stationGrid.innerHTML = '<div class="col-span-full p-6 text-center text-sm text-stone-500 rounded-2xl border-2 border-dashed border-[#d6c7b2]">' + msg + '</div>';
         return;
@@ -981,6 +1014,9 @@
             </div>
             <h4 class="mt-2 font-bold text-base text-stone-800 leading-snug">${escapeHtml(st.name)}</h4>
             <p class="mt-1 text-xs text-stone-600 line-clamp-2">${escapeHtml(st.desc || st.category || '')}</p>
+            <label class="mt-2 flex items-center gap-1.5 text-[11px] text-stone-500">หมวด
+              <select data-move="${escapeHtml(st.id)}" class="px-1.5 py-1 rounded-md bg-white border border-stone-300 text-[11px] text-stone-700 cursor-pointer">${catOptions(st.cat)}</select>
+            </label>
           </div>
           <div class="pt-2 border-t border-stone-200/80 flex items-center justify-between gap-2">
             <button type="button" data-action="play" data-id="${escapeHtml(st.id)}" class="flex-1 py-2 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${active ? 'bg-amber-600 text-white shadow-sm' : 'bg-stone-800 hover:bg-amber-700 text-amber-50'}">
@@ -995,7 +1031,17 @@
       });
     }
 
+    stationGrid.addEventListener('change', (e) => {
+      const sel = e.target.closest('select[data-move]');
+      if (!sel) return;
+      const st = stations.find((s) => s.id === sel.dataset.move);
+      if (!st || !CAT_LABELS[sel.value]) return;
+      st.cat = sel.value;
+      saveStations(); renderStations();
+      showToast('ย้าย "' + st.name + '" ไปหมวด ' + CAT_LABELS[st.cat] + ' แล้ว');
+    });
     stationGrid.addEventListener('click', (e) => {
+      if (e.target.closest('select, label')) return;   // แตะเมนูย้ายหมวดแล้วไม่ต้องเริ่มเล่นคลื่น
       const btn = e.target.closest('button[data-action]');
       if (!btn) {
         const card = e.target.closest('[data-card-id]');
@@ -1376,6 +1422,9 @@
     if (settings.tab && TABS.some((t) => t.id === settings.tab)) activeTab = settings.tab;
     if (['manual', 'name', 'freq'].includes(settings.sort)) sortMode = settings.sort;
     $('sortSelect').value = sortMode;
+    autoSkipOn = settings.autoSkip !== false;
+    $('autoSkip').checked = autoSkipOn;
+    $('autoSkip').addEventListener('change', (e) => { autoSkipOn = e.target.checked; saveSettings(); });
     applyVolume(typeof settings.volume === 'number' ? settings.volume : 0.8);
     initMediaSession();
     const last = stations.find((s) => s.id === settings.lastId);
