@@ -277,6 +277,7 @@
         <strong>คีย์ลัด:</strong> <kbd class="px-1 bg-white/70 rounded">Space</kbd> เล่น/หยุด · <kbd class="px-1 bg-white/70 rounded">←</kbd> <kbd class="px-1 bg-white/70 rounded">→</kbd> เปลี่ยนคลื่น · <kbd class="px-1 bg-white/70 rounded">↑</kbd> <kbd class="px-1 bg-white/70 rounded">↓</kbd> ระดับเสียง · <kbd class="px-1 bg-white/70 rounded">M</kbd> ปิดเสียง
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="dedupeBtn" type="button" title="รวมคลื่นที่ชื่อซ้ำกันให้เหลือคลื่นเดียว" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">รวมคลื่นที่ซ้ำ</button>
         <button id="exportBtn" type="button" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">สำรองรายการ</button>
         <button id="importBtn" type="button" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">นำเข้า</button>
         <button id="saveDefaultBtn" type="button" title="จำรายการปัจจุบันไว้ ให้ปุ่มรีเซ็ตกลับมาที่รายการนี้" class="retro-btn px-3 py-1.5 rounded-lg font-semibold text-stone-700 cursor-pointer">ตั้งเป็นค่าเริ่มต้นของฉัน</button>
@@ -350,7 +351,7 @@
       <div class="flex items-center justify-between pb-3 border-b border-[#d6c7b2]">
         <div>
           <h4 class="text-lg font-bold text-stone-800">ค้นหาคลื่นวิทยุออนไลน์</h4>
-          <p class="text-[11px] text-stone-500">ข้อมูลจาก radio-browser.info (ฐานข้อมูลสถานีวิทยุทั่วโลกที่ชุมชนช่วยกันดูแล) · กด "ลองฟัง" ก่อนค่อยเพิ่ม · ถ้ามี ⚠ ลิงก์ http บางตัวอาจเล่นบนหน้าเว็บ https ไม่ได้</p>
+          <p class="text-[11px] text-stone-500">ข้อมูลจาก radio-browser.info (ฐานข้อมูลสถานีวิทยุทั่วโลกที่ชุมชนช่วยกันดูแล) · กด "ลองฟัง" ก่อนค่อยเพิ่ม · ถ้ามี ⚠ แปลว่าลิงก์ไม่ปลอดภัย (http) บางตัวอาจเล่นบนเว็บนี้ไม่ได้</p>
         </div>
         <button id="closeSearchBtn" type="button" class="text-stone-500 hover:text-stone-800 p-1 cursor-pointer" aria-label="ปิด">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -373,6 +374,24 @@
       <div id="tagChips" class="mt-2 flex flex-wrap gap-1.5 text-xs"></div>
 
       <div id="searchResults" class="mt-3 flex-1 min-h-[120px] overflow-y-auto rounded-xl border border-[#d6c7b2] bg-white/60 divide-y divide-[#eadfcc]"></div>
+    </div>
+  </div>
+
+  <!-- Modal: จัดการหมวดหมู่ -->
+  <div id="catModal" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#faf5ec] border-[3px] border-[#574132] rounded-2xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-[#d6c7b2]">
+        <h4 class="text-lg font-bold text-stone-800">จัดการหมวดหมู่</h4>
+        <button id="closeCatBtn" type="button" class="text-stone-500 hover:text-stone-800 p-1 cursor-pointer" aria-label="ปิด">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="mt-3 text-xs text-stone-600 leading-relaxed">หมวดพื้นฐานแก้ไขไม่ได้ ส่วนหมวดที่คุณสร้างเอง เปลี่ยนชื่อได้โดยแก้ในช่องแล้วกด Enter หรือแตะที่อื่น และลบได้ เมื่อลบหมวด คลื่นในหมวดนั้นจะย้ายไป "เพลงไทย" ไม่ถูกลบ</p>
+      <div id="catList" class="mt-3 space-y-2"></div>
+      <form id="catAddForm" class="mt-4 flex gap-2">
+        <input id="catNewName" type="text" maxlength="30" placeholder="ชื่อหมวดใหม่ เช่น ลูกทุ่ง, คลาสสิก" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:border-amber-600" />
+        <button type="submit" class="retro-btn-primary px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer shrink-0">+ เพิ่มหมวด</button>
+      </form>
     </div>
   </div>
 
@@ -413,6 +432,10 @@
       { id: 'hotwave-atime', name: 'Hotwave (ATIME)', category: 'เพลงไทยป๊อป/อินดี้', dial: 'ONLINE',
         streams: ['https://atimeonline2.smartclick.co.th/hotwave'], webUrl: 'https://atime.live/hotwave',
         desc: 'เพลงไทยป๊อป/อินดี้ จากเครือ ATIME เดียวกับ Green Wave และ EFM' },
+      // ---- ข่าว (เสียงไทย) ----
+      { id: 'js100', cat: 'news', name: 'จส.100 (JS100)', category: 'ข่าวสารและจราจร', dial: '100.0 FM',
+        streams: ['https://new.radiosolo.ru/thailand/js100/icecast.audio', 'http://103.246.19.203:8004/stream?type=http&nocache=145'], webUrl: 'https://www.js100.com/live/',
+        desc: 'สถานีวิทยุข่าวสารและการจราจร 24 ชั่วโมง ถ้าเสียงไม่ออก ลองฟังทาง YouTube จส.100 แทน' },
       // ---- เพลงสากล 80s–90s (ฝังไว้ในไฟล์ ถ้าตัวไหนเล่นไม่ได้ระบบจะติดป้ายแดงให้เอง) ----
       { id: 'somafm-u80s', cat: 'intl', name: 'SomaFM Underground 80s', category: 'เพลงสากล 80s', dial: 'ONLINE',
         streams: ['https://ice1.somafm.com/u80s-128-mp3', 'https://ice2.somafm.com/u80s-128-mp3'], webUrl: 'https://somafm.com/u80s/',
@@ -437,17 +460,32 @@
     const USER_DEFAULT_KEY = 'retro90s_userdefault_v4';   // รายการที่ผู้ใช้กด "ตั้งเป็นค่าเริ่มต้นของฉัน"
     const BACKUP_KEY = 'retro90s_prereset_v4';           // สำรองรายการก่อนกดรีเซ็ต
     const SEARCH_TAGS  = ['news', '80s', '90s', 'oldies', 'pop', 'rock', 'lukthung'];
-    const MIGRATION_VERSION = 3;
+    const MIGRATION_VERSION = 5;
     // คลื่นแนะนำเดิมที่ผู้ใช้ทดสอบแล้วเล่นไม่ได้ จะถูกเอาออกให้อัตโนมัติ 1 ครั้ง
     const DEAD_DEFAULT_IDS = ['smooth-1055', 'chill-online', 'eazy-fm-1055', 'hitz-thailand-955', 'prd-radio-88'];
     // คำค้นสำหรับ "เติมคลื่นแนะนำ" (ค้นเฉพาะประเทศไทย และกรองคลื่นที่ฐานข้อมูลตรวจแล้วว่ายังออกอากาศ)
-    const TABS = [
-      { id: 'all', label: 'ทั้งหมด' },
-      { id: 'fav', label: '★ โปรด' },
-      { id: 'main', label: 'เพลงไทย' },
-      { id: 'news', label: 'ข่าว (เสียงไทย)' },
-      { id: 'intl', label: 'เพลงสากล 80–90s' }
-    ];
+    // ---------- หมวดหมู่: 3 หมวดพื้นฐาน (ล็อก) + หมวดที่ผู้ใช้สร้างเอง ----------
+    const CATS_KEY = 'retro90s_cats_v4';
+    const BUILTIN_CATS = { main: 'เพลงไทย', news: 'ข่าว (เสียงไทย)', intl: 'เพลงสากล 80–90s' };
+    const MAX_CUSTOM_CATS = 12;
+    const CUSTOM_ID_RE = /^c-[a-z0-9]{3,20}$/;
+    let customCats = [];   // [{ id: 'c-xxxx', label: 'ชื่อหมวด' }]
+    function loadCats() {
+      const c = lsGet(CATS_KEY);
+      customCats = Array.isArray(c)
+        ? c.filter((x) => x && CUSTOM_ID_RE.test(x.id) && typeof x.label === 'string' && x.label.trim())
+            .map((x) => ({ id: x.id, label: x.label.trim().slice(0, 30) })).slice(0, MAX_CUSTOM_CATS)
+        : [];
+    }
+    function saveCats() { lsSet(CATS_KEY, customCats); }
+    function allCats() {
+      return Object.keys(BUILTIN_CATS).map((id) => ({ id, label: BUILTIN_CATS[id], builtin: true }))
+        .concat(customCats.map((c) => ({ id: c.id, label: c.label, builtin: false })));
+    }
+    function isCatId(id) { return allCats().some((c) => c.id === id); }
+    function catLabel(id) { const c = allCats().find((x) => x.id === id); return c ? c.label : BUILTIN_CATS.main; }
+    function getTabs() { return [{ id: 'all', label: 'ทั้งหมด' }, { id: 'fav', label: '★ โปรด' }].concat(allCats().map((c) => ({ id: c.id, label: c.label }))); }
+    function fixUnknownCats() { stations.forEach((s) => { if (!isCatId(s.cat)) s.cat = 'main'; }); }
     const SUGGEST_QUERIES = [
       // กลุ่ม main = ช่องเพลงไทย/ฮิตแนวเดิม
       { group: 'main', cat: 'main', name: 'seed' }, { group: 'main', cat: 'main', name: 'fat' },
@@ -562,7 +600,7 @@
         hls: !!s.hls,
         fav: !!s.fav,
         bad: !!s.bad,
-        cat: ['main', 'news', 'intl'].includes(s.cat) ? s.cat : 'main'
+        cat: (typeof s.cat === 'string' && (BUILTIN_CATS[s.cat] || CUSTOM_ID_RE.test(s.cat))) ? s.cat : 'main'
       };
     }
 
@@ -582,9 +620,8 @@
       saveStations();
     }
     function saveStations() { lsSet(STORAGE_KEY, stations); }
-    const CAT_LABELS = { main: 'เพลงไทย', news: 'ข่าว (เสียงไทย)', intl: 'เพลงสากล 80–90s' };
     function catOptions(cur) {
-      return Object.keys(CAT_LABELS).map((k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${CAT_LABELS[k]}</option>`).join('');
+      return allCats().map((c) => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('');
     }
     function tabMatch(s, id) { return id === 'all' || (id === 'fav' ? s.fav : s.cat === id); }
     function filterMatch(s) {
@@ -594,15 +631,17 @@
     }
     function visibleStations() { return sortedStations().filter((s) => tabMatch(s, activeTab) && filterMatch(s)); }
     function renderTabs() {
-      $('tabBar').innerHTML = TABS.map((t) => {
+      if (!getTabs().some((t) => t.id === activeTab)) activeTab = 'all';
+      $('tabBar').innerHTML = getTabs().map((t) => {
         const n = stations.filter((s) => tabMatch(s, t.id)).length;
-        return `<button type="button" data-tab="${t.id}" class="chip px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold cursor-pointer ${activeTab === t.id ? 'on' : ''}">${t.label} <span class="opacity-70">${n}</span></button>`;
-      }).join('');
+        return `<button type="button" data-tab="${t.id}" class="chip px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold cursor-pointer ${activeTab === t.id ? 'on' : ''}">${escapeHtml(t.label)} <span class="opacity-70">${n}</span></button>`;
+      }).join('') + '<button type="button" data-manage="1" title="เพิ่ม / เปลี่ยนชื่อ / ลบหมวดหมู่" class="chip px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold cursor-pointer">⚙ จัดการหมวด</button>';
     }
     $('filterInput').addEventListener('input', (e) => { filterText = e.target.value; renderStations(); });
     $('filterInput').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.target.value = ''; filterText = ''; renderStations(); e.stopPropagation(); } });
     $('sortSelect').addEventListener('change', (e) => { sortMode = e.target.value; saveSettings(); renderStations(); });
     $('tabBar').addEventListener('click', (e) => {
+      if (e.target.closest('[data-manage]')) { openCatModal(); return; }
       const b = e.target.closest('[data-tab]');
       if (!b) return;
       activeTab = b.dataset.tab;
@@ -740,10 +779,15 @@
       setStatus('idle', msg || 'หยุดเล่นแล้ว');
     }
 
+    let skippedInsecure = 0;   // จำนวนลิงก์ http แบบเลข IP ที่ถูกข้ามเพราะเล่นบนหน้า https ไม่ได้
+    const INSECURE_NOTE = 'คลื่นนี้ส่งเสียงผ่านช่องทางที่เบราว์เซอร์บล็อกบนเว็บนี้ จึงฟังบนเว็บไม่ได้ ลองเปิดไฟล์ในเครื่อง หรือฟังทาง YouTube แทน';
     function buildCandidates(st) {
       const out = [];
+      skippedInsecure = 0;
       for (let u of st.streams || []) {
         u = u.trim();
+        // ลิงก์ http ที่ใช้เลข IP ตรงๆ อัปเกรดเป็น https ไม่ได้ (ไม่มีใบรับรอง) จึงไม่เสียเวลาลอง
+        if (location.protocol === 'https:' && /^http:\/\/\d{1,3}(\.\d{1,3}){3}(:|\/|$)/i.test(u)) { skippedInsecure++; continue; }
         // หน้าเว็บ https บล็อกสตรีม http อยู่แล้ว จึงลองอัปเกรดเป็น https ให้
         if (location.protocol === 'https:' && u.startsWith('http://')) u = 'https://' + u.slice(7);
         if (!out.includes(u)) out.push(u);
@@ -764,7 +808,8 @@
       const urls = buildCandidates(st);
       if (!urls.length) {
         wantPlay = false;
-        setStatus('idle', 'คลื่นนี้ยังไม่มีลิงก์สตรีมเสียง');
+        setStatus('idle', skippedInsecure ? 'เล่นบนเว็บนี้ไม่ได้' : 'คลื่นนี้ยังไม่มีลิงก์สตรีมเสียง');
+        if (skippedInsecure) { showFallback(INSECURE_NOTE); return; }
         showFallback(st.webUrl ? 'คลื่นนี้ยังไม่มีลิงก์สตรีมตรง กดเปิดเว็บสถานีเพื่อฟังผ่านเว็บทางการ หรือแก้ไขคลื่นเพื่อใส่ลิงก์สตรีม' : 'คลื่นนี้ยังไม่มีทั้งลิงก์สตรีมและเว็บไซต์ กดดินสอที่การ์ดเพื่อเพิ่มข้อมูล');
         return;
       }
@@ -858,7 +903,7 @@
         }
       }
       setStatus('error', 'เชื่อมต่อสตรีมไม่ได้');
-      showFallback('ลองครบทุกลิงก์แล้วยังเล่นไม่ได้ อาจเป็นเพราะสถานีปิดหรือเปลี่ยนลิงก์ ลองกด "ค้นหาคลื่นอื่น" เพื่อหาลิงก์ใหม่ หรือเปิดเว็บสถานีโดยตรง');
+      showFallback('ลองครบทุกลิงก์แล้วยังเล่นไม่ได้ อาจเป็นเพราะสถานีปิดหรือเปลี่ยนลิงก์ ลองกด "ค้นหาคลื่นอื่น" เพื่อหาลิงก์ใหม่ หรือเปิดเว็บสถานีโดยตรง' + (skippedInsecure ? ' (' + INSECURE_NOTE + ')' : ''));
     }
 
     audioEl.addEventListener('playing', () => {
@@ -980,7 +1025,8 @@
       if (!list.length) {
         const msg = filterText.trim() ? 'ไม่พบคลื่นที่ตรงกับ "' + filterText.trim() + '" ในแท็บนี้ ลองเปลี่ยนคำค้นหรือเลือกแท็บ "ทั้งหมด"'
           : activeTab === 'fav' ? 'ยังไม่มีคลื่นโปรด กดรูปดาวที่การ์ดคลื่นเพื่อเพิ่ม'
-          : 'ยังไม่มีคลื่นในหมวดนี้ กด "เติมคลื่นแนะนำ" หรือ "ค้นหาคลื่น" (ต้องต่ออินเทอร์เน็ต)';
+          : (BUILTIN_CATS[activeTab] || activeTab === 'all') ? 'ยังไม่มีคลื่นในหมวดนี้ กด "เติมคลื่นแนะนำ" หรือ "ค้นหาคลื่น" (ต้องต่ออินเทอร์เน็ต)'
+          : 'หมวดนี้ยังว่างอยู่ ย้ายคลื่นมาจากเมนู "หมวด" บนการ์ดคลื่น หรือกด "ค้นหาคลื่น" แล้วเพิ่มเข้ามา';
         stationGrid.innerHTML = '<div class="col-span-full p-6 text-center text-sm text-stone-500 rounded-2xl border-2 border-dashed border-[#d6c7b2]">' + msg + '</div>';
         return;
       }
@@ -1035,10 +1081,10 @@
       const sel = e.target.closest('select[data-move]');
       if (!sel) return;
       const st = stations.find((s) => s.id === sel.dataset.move);
-      if (!st || !CAT_LABELS[sel.value]) return;
+      if (!st || !isCatId(sel.value)) return;
       st.cat = sel.value;
       saveStations(); renderStations();
-      showToast('ย้าย "' + st.name + '" ไปหมวด ' + CAT_LABELS[st.cat] + ' แล้ว');
+      showToast('ย้าย "' + st.name + '" ไปหมวด ' + catLabel(st.cat) + ' แล้ว');
     });
     stationGrid.addEventListener('click', (e) => {
       if (e.target.closest('select, label')) return;   // แตะเมนูย้ายหมวดแล้วไม่ต้องเริ่มเล่นคลื่น
@@ -1073,6 +1119,7 @@
      * Add / edit modal
      * ============================================================ */
     function openModal(st) {
+      $('inputCat').innerHTML = catOptions('main');
       if (st) {
         modalTitle.textContent = 'แก้ไขข้อมูลคลื่นวิทยุ';
         $('editStationId').value = st.id;
@@ -1086,7 +1133,7 @@
       } else {
         modalTitle.textContent = 'เพิ่มคลื่นวิทยุส่วนตัว';
         stationForm.reset();
-        $('inputCat').value = (activeTab === 'news' || activeTab === 'intl') ? activeTab : 'main';
+        $('inputCat').value = isCatId(activeTab) ? activeTab : 'main';
         $('editStationId').value = '';
       }
       stationModal.classList.remove('hidden');
@@ -1163,6 +1210,62 @@
       throw lastErr || new Error('no server');
     }
 
+    // ---------- ตรวจคลื่นซ้ำแบบฉลาด ----------
+    function normName(n) {
+      return String(n || '').toLowerCase()
+        .replace(/[\(\[\{][^\)\]\}]*[\)\]\}]/g, ' ')
+        .replace(/\d+(\.\d+)?/g, ' ')
+        .replace(/\b(fm|am|radio|online|live|station|thailand|thai|the)\b/g, ' ')
+        .replace(/[^\p{L}\p{N}\p{M}]+/gu, "");
+    }
+    function urlKey(u) { return String(u || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, ''); }
+    function dialNum(d) { const m = String(d || '').match(/\d{2,3}(\.\d+)?/); return m ? parseFloat(m[0]) : null; }
+    function isDupStation(a, b) {
+      if (a.id === b.id) return true;
+      const ka = new Set((a.streams || []).map(urlKey));
+      if ((b.streams || []).some((u) => ka.has(urlKey(u)))) return true;
+      const na = normName(a.name), nb = normName(b.name);
+      if (na.length < 2 || na !== nb) return false;
+      const da = dialNum(a.dial), db = dialNum(b.dial);
+      return da === null || db === null || da === db;
+    }
+    function dupGroups(list) {
+      const groups = [], used = new Set();
+      list.forEach((s, i) => {
+        if (used.has(i)) return;
+        const g = [s]; used.add(i);
+        for (let j = i + 1; j < list.length; j++) {
+          if (!used.has(j) && g.some((x) => isDupStation(x, list[j]))) { g.push(list[j]); used.add(j); }
+        }
+        if (g.length > 1) groups.push(g);
+      });
+      return groups;
+    }
+    function keeperScore(s) { return (s.bad ? 0 : 4) + (s.fav ? 2 : 0) + (/^rb-/.test(s.id) ? 0 : 1) + ((s.streams || []).length ? 0.5 : 0); }
+    $('dedupeBtn').addEventListener('click', () => {
+      const groups = dupGroups(stations);
+      if (!groups.length) { showToast('ไม่พบคลื่นที่ซ้ำกัน'); return; }
+      const plan = groups.map((g) => {
+        const sorted = g.slice().sort((x, y) => keeperScore(y) - keeperScore(x));
+        return { keep: sorted[0], drop: sorted.slice(1) };
+      });
+      const total = plan.reduce((n, p) => n + p.drop.length, 0);
+      const lines = plan.slice(0, 6).map((p) => '• เก็บ "' + p.keep.name + '" ลบ ' + p.drop.map((d) => '"' + d.name + '"').join(', '));
+      if (!confirm('พบคลื่นซ้ำ ' + total + ' คลื่น จะรวมให้เหลือคลื่นเดียวต่อกลุ่ม (ลิงก์เสียงและโปรดจะถูกรวมเข้าไป)\n\n' + lines.join('\n') + (plan.length > 6 ? '\n...และอีก ' + (plan.length - 6) + ' กลุ่ม' : '') + '\n\nดำเนินการ?')) return;
+      const dropIds = new Set();
+      plan.forEach((p) => p.drop.forEach((d) => {
+        d.streams.forEach((u) => { if (!p.keep.streams.some((k) => urlKey(k) === urlKey(u))) p.keep.streams.push(u); });
+        if (d.fav) p.keep.fav = true;
+        if (p.keep.bad && !d.bad) p.keep.bad = false;
+        dropIds.add(d.id);
+      }));
+      const curRemoved = current && dropIds.has(current.id);
+      stations = stations.filter((s) => !dropIds.has(s.id));
+      if (curRemoved) { stopPlayback('คลื่นที่เล่นอยู่ถูกรวมแล้ว'); resetCurrentUI(); }
+      saveStations(); renderStations();
+      showToast('รวมคลื่นซ้ำแล้ว ลบออก ' + total + ' คลื่น');
+    });
+
     function rbToStation(s) {
       const url = s.url_resolved || s.url;
       return normalizeStation({
@@ -1237,7 +1340,7 @@
           : '<div class="w-9 h-9 rounded-lg bg-stone-800 text-amber-300 font-digital text-xs flex items-center justify-center shrink-0">FM</div>';
         const rawUrl = s.url_resolved || s.url || '';
         const insecure = location.protocol === 'https:' && !/^https:/i.test(rawUrl);
-        const meta = [insecure ? '⚠ ลิงก์ http' : '', s.countrycode, (s.codec || '').toUpperCase(), s.bitrate ? s.bitrate + 'k' : '', (s.tags || '').split(',').slice(0, 3).join(', ')].filter(Boolean).join(' · ');
+        const meta = [insecure ? '⚠ ลิงก์ไม่ปลอดภัย' : '', s.countrycode, (s.codec || '').toUpperCase(), s.bitrate ? s.bitrate + 'k' : '', (s.tags || '').split(',').slice(0, 3).join(', ')].filter(Boolean).join(' · ');
         return `
           <div class="p-2.5 flex items-center gap-2.5">
             ${icon}
@@ -1263,7 +1366,7 @@
         playStation(saved || st);
       } else if (b.dataset.act === 'add') {
         if (!stations.some((x) => x.id === st.id)) {
-          st.cat = (activeTab === 'news' || activeTab === 'intl') ? activeTab : 'main';
+          st.cat = isCatId(activeTab) ? activeTab : 'main';
           stations.unshift(st); saveStations(); renderStations(); renderResults();
           showToast('เพิ่มคลื่น "' + st.name + '" แล้ว');
         }
@@ -1273,6 +1376,64 @@
     /* ============================================================
      * Backup / restore / reset
      * ============================================================ */
+    /* ---------- จัดการหมวดหมู่ ---------- */
+    const catModal = $('catModal');
+    function catCounts() { const c = {}; stations.forEach((s) => { c[s.cat] = (c[s.cat] || 0) + 1; }); return c; }
+    function renderCatList() {
+      const counts = catCounts();
+      $('catList').innerHTML = allCats().map((c) => c.builtin
+        ? `<div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/70 border border-[#e6d9c3]"><span class="flex-1 min-w-0 text-sm text-stone-700 truncate">${escapeHtml(c.label)}</span><span class="text-[11px] text-stone-500 shrink-0">หมวดพื้นฐาน · ${counts[c.id] || 0} คลื่น</span></div>`
+        : `<div class="flex items-center gap-2"><input data-cat-rename="${c.id}" type="text" maxlength="30" value="${escapeHtml(c.label)}" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:border-amber-600" /><span class="text-[11px] text-stone-500 shrink-0">${counts[c.id] || 0} คลื่น</span><button type="button" data-cat-del="${c.id}" class="card-act px-2 rounded-lg text-red-700 hover:bg-red-50 text-xs font-semibold cursor-pointer shrink-0">ลบ</button></div>`
+      ).join('');
+    }
+    function openCatModal() { renderCatList(); catModal.classList.remove('hidden'); }
+    function closeCatModal() { catModal.classList.add('hidden'); }
+    function catLabelTaken(label, exceptId) {
+      const l = label.trim().toLowerCase();
+      return ['ทั้งหมด', 'โปรด', '★ โปรด'].includes(l) || allCats().some((c) => c.id !== exceptId && c.label.trim().toLowerCase() === l);
+    }
+    $('closeCatBtn').addEventListener('click', closeCatModal);
+    catModal.addEventListener('click', (e) => { if (e.target === catModal) closeCatModal(); });
+    $('catAddForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const label = $('catNewName').value.trim().slice(0, 30);
+      if (!label) return;
+      if (customCats.length >= MAX_CUSTOM_CATS) { showToast('สร้างหมวดเองได้สูงสุด ' + MAX_CUSTOM_CATS + ' หมวด'); return; }
+      if (catLabelTaken(label)) { showToast('มีหมวดชื่อ "' + label + '" อยู่แล้ว ลองใช้ชื่ออื่น'); return; }
+      const id = 'c-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      customCats.push({ id, label });
+      saveCats(); renderStations(); renderCatList();
+      $('catNewName').value = '';
+      showToast('เพิ่มหมวด "' + label + '" แล้ว ย้ายคลื่นเข้าหมวดนี้ได้จากเมนู "หมวด" บนการ์ด');
+    });
+    $('catList').addEventListener('change', (e) => {
+      const inp = e.target.closest('input[data-cat-rename]');
+      if (!inp) return;
+      const c = customCats.find((x) => x.id === inp.dataset.catRename);
+      if (!c) return;
+      const label = inp.value.trim().slice(0, 30);
+      if (!label || catLabelTaken(label, c.id)) {
+        showToast(label ? 'มีหมวดชื่อ "' + label + '" อยู่แล้ว' : 'ชื่อหมวดต้องไม่ว่าง');
+        inp.value = c.label; return;
+      }
+      c.label = label;
+      saveCats(); renderStations(); renderCatList();
+      showToast('เปลี่ยนชื่อหมวดเป็น "' + label + '" แล้ว');
+    });
+    $('catList').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-cat-del]');
+      if (!b) return;
+      const c = customCats.find((x) => x.id === b.dataset.catDel);
+      if (!c) return;
+      const n = catCounts()[c.id] || 0;
+      if (!confirm('ลบหมวด "' + c.label + '" ?' + (n ? '\nคลื่นในหมวดนี้ ' + n + ' คลื่นจะย้ายไปหมวด "เพลงไทย" (ไม่ถูกลบ)' : ''))) return;
+      stations.forEach((s) => { if (s.cat === c.id) s.cat = 'main'; });
+      customCats = customCats.filter((x) => x.id !== c.id);
+      if (activeTab === c.id) activeTab = 'all';
+      saveCats(); saveStations(); saveSettings(); renderStations(); renderCatList();
+      showToast('ลบหมวด "' + c.label + '" แล้ว');
+    });
+
     let autofillRunning = false;
     async function autofillStations(silent, groups) {
       const queries = SUGGEST_QUERIES.filter((q) => !groups || groups.includes(q.group));
@@ -1312,6 +1473,7 @@
               if (!nm || names.has(nm)) continue;
               const st = rbToStation(s);
               if (!st) continue;
+              if (stations.some((x) => isDupStation(x, st))) { have.add(url); continue; }
               st.cat = item.q.cat || 'main';
               stations.push(st); have.add(st.id); have.add(url); names.add(nm);
               take--; added++; capCount[cKey] = (capCount[cKey] || 0) + 1;
@@ -1327,10 +1489,16 @@
       }
       return { added, ok };
     }
-    $('autofillBtn').addEventListener('click', () => autofillStations(false, activeTab === 'news' ? ['news'] : activeTab === 'intl' ? ['intl'] : activeTab === 'main' ? ['main'] : ['main', 'news', 'intl']));
+    $('autofillBtn').addEventListener('click', () => {
+      if (activeTab !== 'all' && activeTab !== 'fav' && !BUILTIN_CATS[activeTab]) {
+        showToast('หมวดที่คุณสร้างเองไม่มีคลื่นแนะนำอัตโนมัติ ใช้ "ค้นหาคลื่น" แล้วเพิ่มเข้าหมวดนี้ หรือย้ายคลื่นมาจากเมนู "หมวด" บนการ์ด');
+        return;
+      }
+      autofillStations(false, BUILTIN_CATS[activeTab] ? [activeTab] : ['main', 'news', 'intl']);
+    });
 
     $('exportBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify({ app: '90s-thai-retro-radio', version: 4, stations }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ app: '90s-thai-retro-radio', version: 4, stations, categories: customCats }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = 'retro-radio-stations.json';
@@ -1344,6 +1512,15 @@
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
+        if (parsed && Array.isArray(parsed.categories)) {
+          parsed.categories.forEach((c) => {
+            if (c && CUSTOM_ID_RE.test(c.id) && typeof c.label === 'string' && c.label.trim()
+                && !customCats.some((x) => x.id === c.id) && customCats.length < MAX_CUSTOM_CATS && !catLabelTaken(c.label)) {
+              customCats.push({ id: c.id, label: c.label.trim().slice(0, 30) });
+            }
+          });
+          saveCats();
+        }
         const arr = Array.isArray(parsed) ? parsed : parsed.stations;
         const list = (arr || []).map(normalizeStation).filter(Boolean);
         if (!list.length) throw new Error('empty');
@@ -1351,6 +1528,7 @@
           const i = stations.findIndex((s) => s.id === st.id);
           if (i >= 0) stations[i] = st; else stations.unshift(st);
         });
+        fixUnknownCats();
         saveStations(); renderStations();
         showToast('นำเข้า ' + list.length + ' คลื่นเรียบร้อย');
       } catch (err) {
@@ -1375,6 +1553,7 @@
       lsSet(BACKUP_KEY, stations);
       stopPlayback('พร้อมใช้งาน'); resetCurrentUI();
       stations = (hasMine ? mine : clone(DEFAULT_STATIONS)).map(normalizeStation).filter(Boolean);
+      fixUnknownCats();
       saveStations(); renderStations(); refreshUndoBtn();
       if (hasMine) showToast('คืนค่าเริ่มต้นของคุณแล้ว');
       else { showToast('คืนค่าแนะนำแล้ว กำลังค้นหาเติมคลื่นให้...'); autofillStations(false, ['main', 'news', 'intl']); }
@@ -1384,6 +1563,7 @@
       if (!Array.isArray(b) || !b.length) { refreshUndoBtn(); return; }
       stopPlayback('พร้อมใช้งาน'); resetCurrentUI();
       stations = b.map(normalizeStation).filter(Boolean);
+      fixUnknownCats();
       saveStations(); renderStations();
       try { localStorage.removeItem(BACKUP_KEY); } catch (e) {}
       refreshUndoBtn();
@@ -1392,11 +1572,11 @@
 
     /* ---------- keyboard ---------- */
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeModal(); closeSearch(); return; }
+      if (e.key === 'Escape') { closeModal(); closeSearch(); closeCatModal(); return; }
       const tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!stationModal.classList.contains('hidden') || !searchModal.classList.contains('hidden')) return;
+      if (!stationModal.classList.contains('hidden') || !searchModal.classList.contains('hidden') || !catModal.classList.contains('hidden')) return;
       switch (e.key) {
         case ' ': if (tag === 'button') return; e.preventDefault(); togglePlay(); break;
         case 'ArrowRight': stepStation(1); break;
@@ -1413,13 +1593,18 @@
       if ((s.migrated || 0) >= MIGRATION_VERSION) return;
       stations = stations.filter((x) => !DEAD_DEFAULT_IDS.includes(x.id));
       clone(DEFAULT_STATIONS).map(normalizeStation).forEach((d) => { if (!stations.some((x) => x.id === d.id)) stations.push(d); });
+      // ปรับคำอธิบาย JS100 ให้เป็นข้อความล่าสุด (ถ้าผู้ใช้มีคลื่นนี้อยู่แล้ว)
+      const jsOld = stations.find((x) => x.id === 'js100'), jsDef = DEFAULT_STATIONS.find((x) => x.id === 'js100');
+      if (jsOld && jsDef) jsOld.desc = jsDef.desc;
       saveStations();
       s.migrated = MIGRATION_VERSION; lsSet(SETTINGS_KEY, s);
     }
+    loadCats();
     loadStations();
     migrateStations();
+    fixUnknownCats();
     const settings = lsGet(SETTINGS_KEY) || {};
-    if (settings.tab && TABS.some((t) => t.id === settings.tab)) activeTab = settings.tab;
+    if (settings.tab && getTabs().some((t) => t.id === settings.tab)) activeTab = settings.tab;
     if (['manual', 'name', 'freq'].includes(settings.sort)) sortMode = settings.sort;
     $('sortSelect').value = sortMode;
     autoSkipOn = settings.autoSkip !== false;
